@@ -1,0 +1,742 @@
+[
+	{
+		"title": "Velouté de potimarron",
+		"type": "Entrée",
+		"position": "none",
+		"preparationTime": 15,
+		"cookingTime": 30,
+		"servings": 4,
+		"difficulty": "easy",
+		"keywords": ["velouté", "potimarron", "soupe", "courge", "automne", "entrée"],
+		"parts": [
+			{
+				"title": "Velouté",
+				"ingredients": [
+					["Potimarron", "1", "kg"],
+					["Pomme de terre", "1", "piece"],
+					["Oignon", "1", "piece"],
+					["Beurre", "20", "g"],
+					["Bouillon de volaille", "75", "cl"],
+					["Crème liquide entière", "10", "cl"],
+					["Noix de muscade", "1", "pincee"],
+					["Sel", "1", "pincee"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Laver le potimarron (inutile de l'éplucher : sa peau devient fondante à la cuisson). Le couper en deux, retirer les graines à la cuillère, puis le tailler en cubes.",
+					"Éplucher la pomme de terre et l'oignon, les couper en morceaux.",
+					"Faire fondre le beurre dans une grande casserole et y faire suer l'oignon 5 minutes à feu doux, sans coloration.",
+					"Ajouter le potimarron et la pomme de terre, mélanger 2 minutes, puis verser le bouillon chaud. Il doit juste couvrir les légumes.",
+					"Couvrir et laisser cuire 25 minutes à frémissement, jusqu'à ce que les morceaux s'écrasent facilement à la fourchette.",
+					"Mixer finement, ajouter la crème et la muscade, puis rectifier l'assaisonnement. Allonger d'un peu d'eau chaude si le velouté est trop épais.",
+					"Servir bien chaud, avec un filet de crème et quelques graines de courge grillées si on en a."
+				]
+			}
+		]
+	},
+	{
+		"title": "Œufs mimosa",
+		"type": "Entrée",
+		"position": "none",
+		"preparationTime": 20,
+		"cookingTime": 10,
+		"servings": 4,
+		"difficulty": "easy",
+		"keywords": ["oeufs", "mimosa", "mayonnaise", "entrée froide", "bistrot"],
+		"parts": [
+			{
+				"title": "Mayonnaise",
+				"ingredients": [
+					["Jaunes d'œufs", "1", "piece"],
+					["Moutarde", "1", "cac"],
+					["Huile", "15", "cl"],
+					["Vinaigre de vin", "1", "cac"],
+					["Sel", "1", "pincee"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Sortir l'œuf et la moutarde du réfrigérateur 30 minutes à l'avance : tous les ingrédients doivent être à la même température.",
+					"Fouetter le jaune avec la moutarde, le sel et le poivre.",
+					"Verser l'huile en mince filet en fouettant sans arrêt. La mayonnaise doit épaissir progressivement.",
+					"Ajouter le vinaigre à la fin, goûter et réserver au frais."
+				]
+			},
+			{
+				"title": "Œufs",
+				"ingredients": [
+					["Œuf", "6", "piece"],
+					["Ciboulette", "1", "botte"]
+				],
+				"steps": [
+					"Plonger délicatement les œufs dans une casserole d'eau bouillante et compter 10 minutes.",
+					"Les refroidir aussitôt dans de l'eau glacée, puis les écaler.",
+					"Couper les œufs en deux dans la longueur et retirer les jaunes.",
+					"Écraser les jaunes à la fourchette en réservant une petite partie pour la décoration. Mélanger le reste avec 3 cuillères à soupe de mayonnaise et un peu de ciboulette ciselée.",
+					"Garnir les blancs de cette préparation à la cuillère ou à la poche.",
+					"Râper finement les jaunes réservés au-dessus des œufs, parsemer de ciboulette et servir frais."
+				]
+			}
+		]
+	},
+	{
+		"title": "Poireaux vinaigrette",
+		"type": "Entrée",
+		"position": "none",
+		"preparationTime": 15,
+		"cookingTime": 20,
+		"servings": 4,
+		"difficulty": "easy",
+		"keywords": ["poireaux", "vinaigrette", "bistrot", "légumes", "entrée"],
+		"parts": [
+			{
+				"title": "Poireaux vinaigrette",
+				"ingredients": [
+					["Poireaux", "8", "piece"],
+					["Moutarde", "1", "cas"],
+					["Vinaigre de vin", "2", "cas"],
+					["Huile", "6", "cas"],
+					["Échalotes", "1", "piece"],
+					["Œuf", "2", "piece"],
+					["Persil", "3", "brin"],
+					["Sel", "1", "pincee"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Choisir des poireaux fins. Couper les racines et le vert foncé, puis fendre légèrement le haut pour les rincer soigneusement sous l'eau : la terre se loge entre les feuilles.",
+					"Les ficeler en botte et les cuire 15 à 20 minutes dans une grande casserole d'eau bouillante salée. La pointe d'un couteau doit s'y enfoncer sans résistance.",
+					"Égoutter les poireaux, puis les presser doucement dans un torchon pour retirer l'eau.",
+					"Cuire les œufs 10 minutes dans l'eau bouillante, les refroidir et les écaler.",
+					"Préparer la vinaigrette : mélanger la moutarde, le vinaigre, le sel et le poivre, puis ajouter l'huile en fouettant. Ajouter l'échalote ciselée.",
+					"Disposer les poireaux tièdes dans un plat, napper de vinaigrette, puis parsemer d'œuf haché et de persil. Ils sont meilleurs tièdes qu'à la sortie du réfrigérateur."
+				]
+			}
+		]
+	},
+	{
+		"title": "Pissaladière",
+		"type": "Entrée",
+		"position": "06",
+		"preparationTime": 30,
+		"cookingTime": 70,
+		"servings": 6,
+		"difficulty": "medium",
+		"keywords": ["pissaladière", "niçoise", "oignons", "anchois", "olives", "tarte salée"],
+		"parts": [
+			{
+				"title": "Pâte",
+				"ingredients": [
+					["Farine", "250", "g"],
+					["Levure boulangère sèche", "5", "g"],
+					["Eau", "14", "cl"],
+					["Huile d'olive", "3", "cas"],
+					["Sel", "1", "cac"]
+				],
+				"steps": [
+					"Mélanger la farine et le sel dans un saladier, ajouter la levure, puis l'eau tiède et l'huile d'olive.",
+					"Pétrir 8 à 10 minutes jusqu'à obtenir une pâte souple et lisse.",
+					"Couvrir d'un torchon et laisser lever 1 heure dans un endroit tiède, pendant la cuisson des oignons."
+				]
+			},
+			{
+				"title": "Garniture",
+				"ingredients": [
+					["Oignon", "1.5", "kg"],
+					["Huile d'olive", "5", "cas"],
+					["Ail", "2", "gousse"],
+					["Thym", "2", "brin"],
+					["Laurier", "1", "feuille"],
+					["Filets d'anchois à l'huile", "12", "piece"],
+					["Olives noires", "20", "piece"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Émincer finement les oignons. Les faire cuire dans l'huile d'olive avec l'ail écrasé, le thym et le laurier, à feu très doux et à couvert, pendant 45 minutes. Remuer de temps en temps : ils doivent devenir fondants et à peine blonds, sans brunir.",
+					"Retirer le thym et le laurier, poivrer. Ne pas saler : les anchois apporteront le sel.",
+					"Préchauffer le four à 220 °C. Étaler la pâte sur une plaque huilée, sur environ 5 mm d'épaisseur.",
+					"Répartir les oignons sur la pâte, disposer les anchois en croisillons et placer une olive au centre de chaque losange.",
+					"Enfourner 20 à 25 minutes, jusqu'à ce que le bord de la pâte soit bien doré.",
+					"Servir tiède ou froide, en carrés, à l'apéritif ou en entrée avec une salade."
+				]
+			}
+		]
+	},
+	{
+		"title": "Blanquette de veau",
+		"type": "Plat",
+		"position": "none",
+		"preparationTime": 30,
+		"cookingTime": 120,
+		"servings": 6,
+		"difficulty": "medium",
+		"keywords": ["blanquette", "veau", "plat mijoté", "sauce crème", "cuisine traditionnelle"],
+		"parts": [
+			{
+				"title": "Cuisson de la viande",
+				"ingredients": [
+					["Épaule de veau", "1.2", "kg"],
+					["Carottes", "3", "piece"],
+					["Oignon", "1", "piece"],
+					["Clous de girofle", "2", "piece"],
+					["Poireaux", "1", "piece"],
+					["Bouquet garni", "1", "piece"],
+					["Sel", "1", "cac"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Couper la viande en gros cubes de 5 cm. Les mettre dans une cocotte, couvrir d'eau froide et porter à ébullition. Écumer soigneusement la mousse grise qui se forme.",
+					"Ajouter les carottes coupées en tronçons, l'oignon piqué des clous de girofle, le poireau ficelé et le bouquet garni. Saler, poivrer.",
+					"Laisser mijoter à couvert, à petit frémissement, pendant 1 h 30, jusqu'à ce que la viande soit tendre.",
+					"Retirer la viande et les carottes avec une écumoire et les garder au chaud. Filtrer le bouillon et en réserver 75 cl."
+				]
+			},
+			{
+				"title": "Sauce et garniture",
+				"ingredients": [
+					["Champignons de Paris", "250", "g"],
+					["Oignons grelots", "12", "piece"],
+					["Beurre", "50", "g"],
+					["Farine", "40", "g"],
+					["Crème fraîche", "20", "cl"],
+					["Jaunes d'œufs", "2", "piece"],
+					["Citron frais", "0.5", "piece"]
+				],
+				"steps": [
+					"Faire revenir les champignons coupés en quartiers et les oignons grelots dans 10 g de beurre, 10 minutes à feu moyen.",
+					"Dans une casserole, faire fondre le reste du beurre, ajouter la farine et cuire 2 minutes en remuant, sans laisser colorer.",
+					"Verser le bouillon réservé petit à petit en fouettant, puis laisser épaissir 10 minutes à feu doux.",
+					"Hors du feu, mélanger la crème, les jaunes d'œufs et le jus du demi-citron, puis les incorporer à la sauce. Réchauffer doucement sans faire bouillir, sinon les jaunes cuisent en grains.",
+					"Remettre la viande, les carottes, les champignons et les oignons dans la sauce et laisser réchauffer 5 minutes.",
+					"Servir avec du riz blanc."
+				]
+			}
+		]
+	},
+	{
+		"title": "Hachis parmentier",
+		"type": "Plat",
+		"position": "none",
+		"preparationTime": 30,
+		"cookingTime": 50,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["hachis", "parmentier", "purée", "boeuf haché", "gratin", "plat familial"],
+		"parts": [
+			{
+				"title": "Purée",
+				"ingredients": [
+					["Pomme de terre", "1.2", "kg"],
+					["Lait entier", "25", "cl"],
+					["Beurre", "60", "g"],
+					["Noix de muscade", "1", "pincee"],
+					["Sel", "1", "cac"]
+				],
+				"steps": [
+					"Éplucher les pommes de terre (de préférence farineuses, type bintje), les couper en morceaux et les cuire 20 minutes dans l'eau salée.",
+					"Les égoutter et les passer au presse-purée.",
+					"Incorporer le beurre, puis le lait chaud petit à petit, jusqu'à obtenir une purée souple. Ajouter la muscade et rectifier le sel."
+				]
+			},
+			{
+				"title": "Viande",
+				"ingredients": [
+					["Bœuf haché", "600", "g"],
+					["Oignon", "2", "piece"],
+					["Ail", "2", "gousse"],
+					["Huile d'olive", "2", "cas"],
+					["Concentré de tomates", "1", "cas"],
+					["Persil", "4", "brin"],
+					["Thym", "1", "brin"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Faire dorer les oignons émincés dans l'huile 5 minutes, puis ajouter l'ail haché.",
+					"Ajouter la viande et la faire revenir à feu vif en l'émiettant, jusqu'à ce qu'elle soit bien colorée.",
+					"Ajouter le concentré de tomates, le thym effeuillé et un demi-verre d'eau. Laisser mijoter 10 minutes, puis ajouter le persil haché. Saler et poivrer."
+				]
+			},
+			{
+				"title": "Montage",
+				"ingredients": [
+					["Emmental râpé", "80", "g"],
+					["Beurre", "20", "g"]
+				],
+				"steps": [
+					"Préchauffer le four à 200 °C.",
+					"Étaler la viande dans un plat à gratin, puis recouvrir de purée et lisser à la spatule. Tracer des sillons à la fourchette pour une croûte plus croustillante.",
+					"Parsemer de fromage râpé et de petits morceaux de beurre.",
+					"Enfourner 20 minutes, puis 3 minutes sous le gril pour bien dorer le dessus."
+				]
+			}
+		]
+	},
+	{
+		"title": "Choucroute garnie",
+		"type": "Plat",
+		"position": "67",
+		"preparationTime": 30,
+		"cookingTime": 150,
+		"servings": 6,
+		"difficulty": "medium",
+		"keywords": ["choucroute", "alsacienne", "chou", "saucisses", "charcuterie", "plat d'hiver"],
+		"parts": [
+			{
+				"title": "Choucroute garnie",
+				"ingredients": [
+					["Choucroute crue", "2", "kg"],
+					["Oignon", "2", "piece"],
+					["Saindoux", "50", "g"],
+					["Vin blanc sec", "50", "cl"],
+					["Baies de genièvre", "10", "piece"],
+					["Clous de girofle", "3", "piece"],
+					["Laurier", "2", "feuille"],
+					["Poitrine de porc salée", "500", "g"],
+					["Palette de porc fumée", "1", "kg"],
+					["Saucisses de Strasbourg", "6", "piece"],
+					["Saucisses de Montbéliard", "3", "piece"],
+					["Pomme de terre", "12", "piece"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Rincer la choucroute à l'eau froide, puis bien l'essorer à la main. Goûter : si elle est encore très acide, la rincer une seconde fois.",
+					"Dans une grande cocotte, faire fondre les oignons émincés dans le saindoux 5 minutes, sans coloration.",
+					"Ajouter la moitié de la choucroute, les baies de genièvre, les clous de girofle et le laurier (idéalement dans un nouet de gaze), puis la palette et la poitrine. Couvrir avec le reste de la choucroute.",
+					"Verser le vin blanc et un verre d'eau, poivrer. Couvrir et laisser mijoter 2 heures à feu très doux, en ajoutant un peu d'eau si nécessaire.",
+					"30 minutes avant la fin, cuire les pommes de terre épluchées à la vapeur ou les ajouter sur la choucroute.",
+					"10 minutes avant de servir, piquer les saucisses de Montbéliard et les ajouter dans la cocotte. Pocher les saucisses de Strasbourg 5 minutes dans de l'eau frémissante, sans bouillir pour qu'elles n'éclatent pas.",
+					"Servir la choucroute dans un grand plat, garnie des viandes tranchées, des saucisses et des pommes de terre, avec de la moutarde."
+				]
+			}
+		]
+	},
+	{
+		"title": "Daube provençale",
+		"type": "Plat",
+		"position": "13",
+		"preparationTime": 30,
+		"cookingTime": 210,
+		"servings": 6,
+		"difficulty": "medium",
+		"keywords": ["daube", "provençale", "boeuf", "vin rouge", "plat mijoté", "provence"],
+		"parts": [
+			{
+				"title": "Marinade",
+				"ingredients": [
+					["Bœuf à braiser", "1.5", "kg"],
+					["Vin rouge", "75", "cl"],
+					["Carottes", "3", "piece"],
+					["Oignon", "2", "piece"],
+					["Ail", "4", "gousse"],
+					["Zeste d'orange", "1", "zeste"],
+					["Bouquet garni", "1", "piece"],
+					["Clous de girofle", "2", "piece"]
+				],
+				"steps": [
+					"La veille, couper la viande en gros cubes de 5 à 6 cm (paleron, joue ou macreuse).",
+					"Les mettre dans un saladier avec les carottes en rondelles, les oignons émincés, l'ail écrasé, le zeste d'orange prélevé en ruban, le bouquet garni et les clous de girofle.",
+					"Couvrir de vin rouge, filmer et laisser mariner une nuit au réfrigérateur."
+				]
+			},
+			{
+				"title": "Cuisson",
+				"ingredients": [
+					["Lardons", "150", "g"],
+					["Huile d'olive", "3", "cas"],
+					["Farine", "1", "cas"],
+					["Concentré de tomates", "1", "cas"],
+					["Olives noires", "100", "g"],
+					["Sel", "1", "cac"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Égoutter la viande et les légumes en conservant le vin. Sécher les morceaux de viande avec du papier absorbant.",
+					"Dans une cocotte, faire revenir les lardons dans l'huile, puis faire dorer la viande en plusieurs fois, sans surcharger la cocotte.",
+					"Ajouter les légumes de la marinade, saupoudrer de farine et mélanger 2 minutes.",
+					"Verser le vin de la marinade, ajouter le concentré de tomates, le bouquet garni et le zeste. Saler, poivrer et porter à ébullition.",
+					"Couvrir et laisser mijoter 3 heures à feu très doux (ou au four à 150 °C). La viande doit se défaire à la fourchette.",
+					"Ajouter les olives 15 minutes avant la fin. Servir avec des pâtes fraîches ou une polenta. La daube est encore meilleure réchauffée le lendemain."
+				]
+			}
+		]
+	},
+	{
+		"title": "Potée auvergnate",
+		"type": "Plat",
+		"position": "15",
+		"preparationTime": 30,
+		"cookingTime": 150,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["potée", "auvergnate", "chou", "porc", "légumes", "plat d'hiver"],
+		"parts": [
+			{
+				"title": "Potée auvergnate",
+				"ingredients": [
+					["Palette de porc demi-sel", "1", "kg"],
+					["Poitrine de porc salée", "400", "g"],
+					["Saucisses fumées", "4", "piece"],
+					["Chou vert", "1", "piece"],
+					["Carottes", "6", "piece"],
+					["Navets", "4", "piece"],
+					["Poireaux", "3", "piece"],
+					["Pomme de terre", "8", "piece"],
+					["Oignon", "1", "piece"],
+					["Clous de girofle", "2", "piece"],
+					["Bouquet garni", "1", "piece"],
+					["Ail", "2", "gousse"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Dessaler la palette et la poitrine 2 heures dans l'eau froide, en changeant l'eau une fois.",
+					"Les mettre dans un grand faitout, couvrir d'eau froide, porter à ébullition et écumer. Ajouter l'oignon piqué des clous de girofle, l'ail et le bouquet garni. Ne pas saler. Laisser frémir 1 heure.",
+					"Pendant ce temps, couper le chou en quartiers et le blanchir 5 minutes dans l'eau bouillante : il sera plus digeste.",
+					"Ajouter dans le faitout le chou, les carottes, les navets et les poireaux ficelés. Laisser cuire 45 minutes.",
+					"Ajouter les pommes de terre épluchées et les saucisses piquées, et poursuivre la cuisson 30 minutes.",
+					"Servir les viandes tranchées entourées des légumes, avec de la moutarde et des cornichons. Le bouillon se boit en entrée avec des tranches de pain grillé."
+				]
+			}
+		]
+	},
+	{
+		"title": "Endives au jambon",
+		"type": "Plat",
+		"position": "59",
+		"preparationTime": 20,
+		"cookingTime": 45,
+		"servings": 4,
+		"difficulty": "easy",
+		"keywords": ["endives", "jambon", "béchamel", "gratin", "chicons", "nord"],
+		"parts": [
+			{
+				"title": "Endives",
+				"ingredients": [
+					["Endives", "8", "piece"],
+					["Beurre", "20", "g"],
+					["Sucre", "1", "cac"],
+					["Citron frais", "0.5", "piece"],
+					["Jambon blanc", "8", "tranche"]
+				],
+				"steps": [
+					"Retirer les feuilles abîmées des endives et creuser légèrement la base avec la pointe d'un couteau pour enlever le cône amer.",
+					"Les faire cuire 25 minutes dans une sauteuse avec le beurre, le sucre, le jus de citron et un fond d'eau, à couvert et à feu doux, en les retournant à mi-cuisson.",
+					"Les égoutter très soigneusement en les pressant légèrement : les endives rendent beaucoup d'eau, qui détremperait le gratin.",
+					"Enrouler chaque endive dans une tranche de jambon et les ranger dans un plat à gratin beurré."
+				]
+			},
+			{
+				"title": "Béchamel",
+				"ingredients": [
+					["Beurre", "40", "g"],
+					["Farine", "40", "g"],
+					["Lait entier", "50", "cl"],
+					["Emmental râpé", "100", "g"],
+					["Noix de muscade", "1", "pincee"],
+					["Sel", "1", "pincee"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Préchauffer le four à 200 °C.",
+					"Faire fondre le beurre, ajouter la farine et cuire 1 minute en remuant.",
+					"Verser le lait froid d'un coup en fouettant, puis laisser épaissir 5 minutes à feu moyen sans cesser de remuer. Saler, poivrer, ajouter la muscade et la moitié du fromage.",
+					"Napper les endives de béchamel, parsemer du reste de fromage et enfourner 20 minutes, jusqu'à ce que le dessus soit bien gratiné."
+				]
+			}
+		]
+	},
+	{
+		"title": "Ratatouille",
+		"type": "Plat",
+		"position": "06",
+		"preparationTime": 30,
+		"cookingTime": 60,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["ratatouille", "niçoise", "légumes", "provence", "végétarien", "aubergine", "courgette"],
+		"parts": [
+			{
+				"title": "Ratatouille",
+				"ingredients": [
+					["Aubergine", "2", "piece"],
+					["Courgettes", "3", "piece"],
+					["Poivron rouge", "2", "piece"],
+					["Poivron vert", "1", "piece"],
+					["Tomates", "6", "piece"],
+					["Oignon", "2", "piece"],
+					["Ail", "3", "gousse"],
+					["Huile d'olive", "10", "cas"],
+					["Thym", "2", "brin"],
+					["Laurier", "1", "feuille"],
+					["Basilic", "6", "feuille"],
+					["Sel", "1", "cac"],
+					["Poivre", "1", "pincee"]
+				],
+				"steps": [
+					"Couper les aubergines, les courgettes et les poivrons en cubes d'environ 2 cm. Émincer les oignons. Ébouillanter les tomates 30 secondes, les peler et les concasser.",
+					"Faire revenir séparément chaque légume dans une poêle avec de l'huile d'olive, à feu vif, jusqu'à ce qu'il soit légèrement doré : d'abord les aubergines, puis les courgettes, puis les poivrons. C'est ce qui fait une vraie ratatouille, dont chaque légume garde son goût.",
+					"Dans une cocotte, faire fondre les oignons dans l'huile 5 minutes, puis ajouter l'ail haché et les tomates. Laisser compoter 10 minutes.",
+					"Ajouter tous les légumes revenus, le thym et le laurier. Saler, poivrer.",
+					"Laisser mijoter 30 minutes à feu doux, à demi couvert, en remuant délicatement de temps en temps.",
+					"Ajouter le basilic ciselé au moment de servir. Chaude, tiède ou froide, la ratatouille est encore meilleure le lendemain."
+				]
+			}
+		]
+	},
+	{
+		"title": "Mousse au chocolat",
+		"type": "Dessert",
+		"position": "none",
+		"preparationTime": 20,
+		"cookingTime": 5,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["mousse", "chocolat", "dessert", "chocolat noir", "sans cuisson"],
+		"parts": [
+			{
+				"title": "Mousse au chocolat",
+				"ingredients": [
+					["Chocolat noir", "200", "g"],
+					["Beurre", "30", "g"],
+					["Œuf", "6", "piece"],
+					["Sucre", "30", "g"],
+					["Sel", "1", "pincee"]
+				],
+				"steps": [
+					"Faire fondre le chocolat avec le beurre au bain-marie ou au micro-ondes par tranches de 30 secondes. Lisser et laisser tiédir.",
+					"Séparer les blancs des jaunes. Incorporer les jaunes un par un dans le chocolat tiède en mélangeant bien.",
+					"Monter les blancs en neige avec la pincée de sel. Quand ils commencent à mousser, ajouter le sucre et fouetter jusqu'à ce qu'ils soient fermes et brillants.",
+					"Mélanger un tiers des blancs au chocolat avec un fouet pour l'assouplir.",
+					"Incorporer délicatement le reste des blancs à la spatule, en soulevant la masse de bas en haut, jusqu'à ce qu'il ne reste plus de traces blanches.",
+					"Répartir dans des verrines ou un saladier et laisser prendre au moins 4 heures au réfrigérateur."
+				]
+			}
+		]
+	},
+	{
+		"title": "Crêpes",
+		"type": "Dessert",
+		"position": "35",
+		"preparationTime": 10,
+		"cookingTime": 30,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["crêpes", "pâte à crêpes", "chandeleur", "bretagne", "goûter"],
+		"parts": [
+			{
+				"title": "Pâte à crêpes",
+				"ingredients": [
+					["Farine", "250", "g"],
+					["Œuf", "4", "piece"],
+					["Lait entier", "50", "cl"],
+					["Beurre fondu", "50", "g"],
+					["Sucre", "1", "cas"],
+					["Sel", "1", "pincee"],
+					["Rhum brun", "2", "cas"]
+				],
+				"steps": [
+					"Mettre la farine, le sucre et le sel dans un saladier et creuser un puits.",
+					"Ajouter les œufs et commencer à mélanger au fouet en partant du centre, puis verser le lait petit à petit pour éviter les grumeaux.",
+					"Ajouter le beurre fondu et le rhum (facultatif). La pâte doit avoir la consistance d'une crème liquide.",
+					"Laisser reposer 1 heure à température ambiante : les crêpes seront plus souples.",
+					"Chauffer une poêle légèrement beurrée. Verser une petite louche de pâte en inclinant la poêle pour la répartir finement.",
+					"Retourner la crêpe quand les bords se détachent et dorent, et cuire encore 30 secondes. Garnir de sucre, de confiture ou de pâte à tartiner."
+				]
+			}
+		]
+	},
+	{
+		"title": "Gâteau basque",
+		"type": "Dessert",
+		"position": "64",
+		"preparationTime": 40,
+		"cookingTime": 45,
+		"servings": 8,
+		"difficulty": "medium",
+		"keywords": ["gâteau basque", "pays basque", "crème pâtissière", "cerises noires", "dessert"],
+		"parts": [
+			{
+				"title": "Crème pâtissière",
+				"ingredients": [
+					["Lait entier", "50", "cl"],
+					["Jaunes d'œufs", "4", "piece"],
+					["Sucre", "100", "g"],
+					["Maïzena", "40", "g"],
+					["Rhum brun", "2", "cas"],
+					["Extrait de vanille", "1", "cac"]
+				],
+				"steps": [
+					"Faire chauffer le lait avec la vanille.",
+					"Blanchir les jaunes avec le sucre, puis ajouter la maïzena.",
+					"Verser le lait chaud sur ce mélange en fouettant, remettre dans la casserole et cuire à feu moyen en fouettant sans arrêt jusqu'à épaississement, puis 1 minute de plus.",
+					"Hors du feu, ajouter le rhum. Filmer au contact et laisser refroidir complètement."
+				]
+			},
+			{
+				"title": "Pâte",
+				"ingredients": [
+					["Farine", "300", "g"],
+					["Beurre pommade", "200", "g"],
+					["Sucre", "180", "g"],
+					["Poudre d'amandes", "50", "g"],
+					["Œuf", "2", "piece"],
+					["Levure chimique", "1", "cac"],
+					["Sel", "1", "pincee"]
+				],
+				"steps": [
+					"Mélanger le beurre mou avec le sucre jusqu'à obtenir une crème, puis ajouter 1 œuf entier et 1 jaune (garder le blanc restant pour un autre usage).",
+					"Ajouter la farine, la poudre d'amandes, la levure et le sel, et mélanger juste assez pour former une boule. La pâte est très molle : la filmer et la laisser 1 heure au réfrigérateur.",
+					"Préchauffer le four à 180 °C. Beurrer un moule de 24 cm.",
+					"Étaler les deux tiers de la pâte entre deux feuilles de papier cuisson et foncer le moule en remontant sur les bords.",
+					"Garnir de crème pâtissière refroidie (ou, variante tout aussi traditionnelle, de confiture de cerises noires).",
+					"Recouvrir avec le reste de pâte étalé en disque, souder les bords. Dorer avec le dernier œuf battu et dessiner des croisillons à la fourchette.",
+					"Enfourner 40 à 45 minutes, jusqu'à ce que le dessus soit bien doré. Laisser refroidir complètement avant de démouler."
+				]
+			}
+		]
+	},
+	{
+		"title": "Bûche de Noël au chocolat",
+		"type": "Dessert",
+		"position": "none",
+		"preparationTime": 45,
+		"cookingTime": 12,
+		"servings": 8,
+		"difficulty": "medium",
+		"keywords": ["bûche", "noël", "chocolat", "biscuit roulé", "dessert de fête", "ganache"],
+		"parts": [
+			{
+				"title": "Biscuit roulé",
+				"ingredients": [
+					["Œuf", "4", "piece"],
+					["Sucre", "100", "g"],
+					["Farine", "80", "g"],
+					["Cacao amer en poudre", "20", "g"],
+					["Sel", "1", "pincee"]
+				],
+				"steps": [
+					"Préchauffer le four à 200 °C et couvrir une plaque de papier cuisson.",
+					"Séparer les blancs des jaunes. Fouetter les jaunes avec 70 g de sucre jusqu'à ce que le mélange blanchisse et double de volume.",
+					"Monter les blancs en neige avec le sel, en ajoutant le reste du sucre à la fin.",
+					"Incorporer délicatement les blancs aux jaunes, puis la farine et le cacao tamisés, à la spatule.",
+					"Étaler la pâte en rectangle d'environ 1 cm d'épaisseur sur la plaque et cuire 10 à 12 minutes. Le biscuit doit rester souple.",
+					"À la sortie du four, le retourner sur un torchon humide, retirer le papier et le rouler aussitôt dans le torchon. Laisser refroidir roulé : c'est ce qui l'empêchera de casser au moment de le garnir."
+				]
+			},
+			{
+				"title": "Ganache et montage",
+				"ingredients": [
+					["Chocolat noir", "250", "g"],
+					["Crème liquide entière", "30", "cl"],
+					["Beurre", "30", "g"],
+					["Sucre glace", "1", "cas"]
+				],
+				"steps": [
+					"Porter la crème à ébullition, la verser sur le chocolat haché, attendre 1 minute puis mélanger jusqu'à obtenir une ganache lisse. Ajouter le beurre.",
+					"Laisser refroidir à température ambiante environ 1 heure, jusqu'à ce que la ganache soit tartinable.",
+					"Dérouler délicatement le biscuit, le garnir d'un tiers de la ganache et le rouler de nouveau, sans le torchon.",
+					"Couper les deux extrémités en biais et les poser sur la bûche pour imiter des nœuds de bois.",
+					"Recouvrir avec le reste de ganache et tracer des stries à la fourchette pour imiter l'écorce.",
+					"Réserver au moins 2 heures au frais. Saupoudrer de sucre glace juste avant de servir, pour un effet neige."
+				]
+			}
+		]
+	},
+	{
+		"title": "Pain d'épices maison",
+		"type": "Dessert",
+		"position": "21",
+		"preparationTime": 15,
+		"cookingTime": 50,
+		"servings": 8,
+		"difficulty": "easy",
+		"keywords": ["pain d'épices", "dijon", "miel", "épices", "noël", "goûter"],
+		"parts": [
+			{
+				"title": "Pain d'épices",
+				"ingredients": [
+					["Miel", "250", "g"],
+					["Lait entier", "15", "cl"],
+					["Beurre", "60", "g"],
+					["Sucre cassonade", "60", "g"],
+					["Farine", "250", "g"],
+					["Œuf", "2", "piece"],
+					["Bicarbonate de soude", "1", "cac"],
+					["Levure chimique", "1", "cac"],
+					["Quatre-épices", "2", "cac"],
+					["Cannelle", "1", "cac"],
+					["Gingembre moulu", "1", "cac"],
+					["Zeste d'orange", "1", "zeste"],
+					["Sel", "1", "pincee"]
+				],
+				"steps": [
+					"Préchauffer le four à 160 °C. Beurrer et fariner un moule à cake.",
+					"Faire chauffer doucement le miel, le lait, le beurre et la cassonade jusqu'à ce que tout soit fondu, sans faire bouillir. Laisser tiédir.",
+					"Dans un saladier, mélanger la farine, le bicarbonate, la levure, les épices, le zeste d'orange râpé et le sel.",
+					"Verser le mélange au miel sur les ingrédients secs, puis ajouter les œufs un par un en mélangeant jusqu'à obtenir une pâte lisse.",
+					"Verser dans le moule et enfourner 50 minutes. La lame d'un couteau doit ressortir sèche ; si le dessus brunit trop vite, le couvrir de papier aluminium.",
+					"Laisser refroidir, puis envelopper dans du film alimentaire. Attendre au moins 24 heures avant de le déguster : il devient plus moelleux et plus parfumé."
+				]
+			}
+		]
+	},
+	{
+		"title": "Vin chaud",
+		"type": "Boisson",
+		"position": "67",
+		"preparationTime": 10,
+		"cookingTime": 20,
+		"servings": 6,
+		"difficulty": "easy",
+		"keywords": ["vin chaud", "marché de noël", "alsace", "épices", "boisson chaude", "hiver"],
+		"parts": [
+			{
+				"title": "Vin chaud",
+				"ingredients": [
+					["Vin rouge", "75", "cl"],
+					["Sucre", "80", "g"],
+					["Orange", "1", "piece"],
+					["Citron frais", "1", "piece"],
+					["Bâtons de cannelle", "2", "piece"],
+					["Anis étoilé", "2", "piece"],
+					["Clous de girofle", "4", "piece"],
+					["Gingembre", "2", "tranche"]
+				],
+				"steps": [
+					"Laver l'orange et le citron, puis les couper en rondelles. Piquer les clous de girofle dans une rondelle d'orange pour pouvoir les retirer facilement.",
+					"Dans une casserole, mettre le vin, le sucre, les agrumes et toutes les épices.",
+					"Chauffer à feu doux en remuant jusqu'à ce que le sucre soit dissous, puis laisser infuser 15 à 20 minutes juste en dessous de l'ébullition. Le vin ne doit pas bouillir, sinon il prend un goût amer.",
+					"Couvrir hors du feu et laisser encore infuser 10 minutes si on le veut plus épicé.",
+					"Filtrer et servir bien chaud dans des tasses, avec une rondelle d'orange. À consommer avec modération."
+				]
+			}
+		]
+	},
+	{
+		"title": "Chocolat chaud à l'ancienne",
+		"type": "Boisson",
+		"position": "none",
+		"preparationTime": 5,
+		"cookingTime": 10,
+		"servings": 4,
+		"difficulty": "easy",
+		"keywords": ["chocolat chaud", "chocolat à l'ancienne", "boisson chaude", "goûter", "hiver"],
+		"parts": [
+			{
+				"title": "Chocolat chaud",
+				"ingredients": [
+					["Lait entier", "75", "cl"],
+					["Crème liquide entière", "15", "cl"],
+					["Chocolat noir", "150", "g"],
+					["Sucre", "20", "g"],
+					["Cacao amer en poudre", "1", "cas"],
+					["Cannelle", "1", "pincee"]
+				],
+				"steps": [
+					"Hacher finement le chocolat.",
+					"Porter le lait, la crème, le sucre et la cannelle à frémissement dans une casserole.",
+					"Hors du feu, ajouter le chocolat et le cacao, laisser fondre 1 minute, puis fouetter vivement.",
+					"Remettre sur feu doux 3 à 4 minutes en fouettant sans cesse : le chocolat épaissit légèrement et devient onctueux. Ne pas laisser bouillir.",
+					"Servir aussitôt, nature ou avec de la crème fouettée."
+				]
+			}
+		]
+	}
+]
