@@ -35,11 +35,6 @@ export default function AccountSectionLayout({ children }: { children: ReactNode
 			icon: 'pi pi-heart'
 		},
 		{
-			href: '/account/a-faire',
-			label: 'À Faire',
-			icon: 'pi pi-bookmark'
-		},
-		{
 			href: '/account/collections',
 			label: 'Mes Collections',
 			icon: 'pi pi-folder-open'

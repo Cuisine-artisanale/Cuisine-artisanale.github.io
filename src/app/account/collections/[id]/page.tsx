@@ -16,6 +16,7 @@ import {
 	cleanCollectionName,
 	deleteCollection,
 	getCollection,
+	isTodoCollection,
 	renameCollection,
 	setRecipeInCollection
 } from '@/lib/services/collections.service';
@@ -244,6 +245,7 @@ export default function CollectionDetailPage() {
 					{editingName === null ? (
 						<>
 							<h2>{collection.name}</h2>
+							{!isTodoCollection(collection.id) && (
 							<div className="collection-detail-tools">
 								<Button
 									icon="pi pi-pencil"
@@ -261,6 +263,7 @@ export default function CollectionDetailPage() {
 									onClick={handleDelete}
 								/>
 							</div>
+							)}
 						</>
 					) : (
 						<form className="collections-new" onSubmit={handleRename}>
@@ -281,7 +284,10 @@ export default function CollectionDetailPage() {
 					<div className="collections-empty">
 						<i className="pi pi-folder-open" aria-hidden="true"></i>
 						<h3>Cette collection est vide</h3>
-						<p>Ajoutez-y des recettes avec le bouton « Collection » sur la page d&apos;une recette.</p>
+						<p>
+							Ajoutez-y des recettes avec le bouton
+							{isTodoCollection(collection.id) ? ' « À faire »' : ' « Collection »'} sur la page d&apos;une recette.
+						</p>
 						<Link href="/recettes" className="collections-explore">Parcourir les recettes</Link>
 					</div>
 				) : (

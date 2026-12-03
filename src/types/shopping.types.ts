@@ -1,5 +1,5 @@
 /**
- * Types liés à la liste de course et aux recettes à faire
+ * Types liés à la liste de course
  */
 
 import type { FirestoreDate } from './common.types';
@@ -31,17 +31,3 @@ export interface ShoppingList {
 	createdAt: FirestoreDate;
 	updatedAt: FirestoreDate;
 }
-
-/**
- * Recette ajoutée à "à faire"
- */
-export interface RecipeToDo {
-	id: string;
-	userId: string;
-	recipeId: string;
-	recipeTitle: string;
-	recipeImage?: string;
-	addedAt: FirestoreDate;
-	ingredientsAddedToShoppingList: boolean; // Indique si les ingrédients ont été ajoutés à la liste
-}
-

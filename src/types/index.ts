@@ -21,8 +21,7 @@ export type {
 export type {
 	User,
 	UserData,
-	UserStats,
-	RecipeToDoItem
+	UserStats
 } from './user.types';
 
 // Review types
@@ -52,8 +51,7 @@ export type {
 // Shopping types
 export type {
 	ShoppingListItem,
-	ShoppingList,
-	RecipeToDo
+	ShoppingList
 } from './shopping.types';
 
 // Social integration types

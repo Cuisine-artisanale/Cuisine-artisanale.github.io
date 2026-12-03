@@ -4,11 +4,6 @@
 
 import type { FirestoreDate } from './common.types';
 
-export interface RecipeToDoItem {
-	recipeId: string;
-	addedAt: FirestoreDate;
-}
-
 export interface User {
 	id: string;
 	email: string;
@@ -17,7 +12,6 @@ export interface User {
 	role?: 'user' | 'admin';
 	createdAt?: FirestoreDate;
 	emailVerified?: boolean;
-	recipesToDo?: RecipeToDoItem[]; // Array d'objets avec recipeId et addedAt
 }
 
 export interface UserData {

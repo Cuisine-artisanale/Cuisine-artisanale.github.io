@@ -11,6 +11,13 @@ export const COLLECTION_MAX_RECIPES = 50;
 export const COLLECTION_NAME_MAX = 60;
 
 /**
+ * Collection par défaut « À faire » : identifiant fixe, alimentée par le bouton « À faire »
+ * des fiches recettes. Ni renommable ni supprimable depuis le site.
+ */
+export const TODO_COLLECTION_ID = 'a-faire';
+export const TODO_COLLECTION_NAME = 'À faire';
+
+/**
  * Collection de recettes d'un utilisateur (ex. « Semaine du 7 décembre »),
  * stockée dans users/{uid}/collections/{id}
  */

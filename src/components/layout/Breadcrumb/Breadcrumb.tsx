@@ -63,7 +63,7 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({
 			const url = "/" + segments.slice(0, index + 1).join("/");
 			// Identifiant d'une collection (/account/collections/<id>) : pas de libellé lisible
 			const label =
-				(segments[index - 1] === "collections" ? "Collection" : undefined) ??
+				(segments[index - 1] === "collections" ? (segment === "a-faire" ? "À faire" : "Collection") : undefined) ??
 				allLabels[segment] ??
 				segment.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 

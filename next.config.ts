@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
 		// Cache long : les URL Firebase (avec token) ne changent pas pour une même image
 		minimumCacheTTL: 60 * 60 * 24 * 30,
 	},
+	async redirects() {
+		return [
+			// Ancienne page « À faire » : la liste est devenue la collection par défaut
+			{ source: '/account/a-faire', destination: '/account/collections/a-faire', permanent: true },
+		];
+	},
 };
 
 export default nextConfig;

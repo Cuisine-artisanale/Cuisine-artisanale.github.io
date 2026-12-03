@@ -25,6 +25,7 @@ import { buildPinterestUrl, shareRecipe } from '@/lib/services/share.service';
 import { trackEvent, trackRecipeView } from '@/lib/analytics/track';
 import { exportRecipePDF, printRecipe } from '@/lib/services/export.service';
 import type { Recipe, Ingredient } from '@/types';
+import { TODO_COLLECTION_ID } from '@/types/collection.types';
 import type { RecipeReview, SimilarRecipe } from '@/lib/server/recipes';
 import { Dialog } from 'primereact/dialog';
 import { Checkbox } from 'primereact/checkbox';
@@ -102,6 +103,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 	const [isInToDo, setIsInToDo] = useState<boolean>(false);
 	const [showAddIngredientsDialog, setShowAddIngredientsDialog] = useState(false);
 	const [showCollectionPicker, setShowCollectionPicker] = useState(false);
+	const [todoCheck, setTodoCheck] = useState(0);
 	const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
 
 	// ---- Ajustement des portions ----
@@ -161,15 +163,16 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				return;
 			}
 			try {
-				const { isRecipeInToDo } = await import('@/lib/services/shopping.service');
-				const inToDo = await isRecipeInToDo(userId, id);
+				const { isRecipeInCollection } = await import('@/lib/services/collections.service');
+				const inToDo = await isRecipeInCollection(userId, TODO_COLLECTION_ID, id);
 				setIsInToDo(inToDo);
 			} catch (error) {
 				console.error("Error checking if recipe is in to do:", error);
 			}
 		};
 		checkRecipeInToDo();
-	}, [userId, id, isPrivate]);
+		// todoCheck : revérifié à la fermeture de « Ajouter à une collection » (« À faire » y figure)
+	}, [userId, id, isPrivate, todoCheck]);
 
 
 	// Vue de la fiche (une par session) : nourrit le classement par popularité de la liste
@@ -481,8 +484,8 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 
 		setCheckingToDo(true);
 		try {
-			const { addRecipeToDo } = await import('@/lib/services/shopping.service');
-			await addRecipeToDo(user.uid, { ...recette, id });
+			const { setRecipeInCollection } = await import('@/lib/services/collections.service');
+			await setRecipeInCollection(user.uid, TODO_COLLECTION_ID, id, true);
 			setIsInToDo(true);
 
 			// Récupérer tous les ingrédients de la recette
@@ -518,8 +521,8 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 		if (!user || !id) return;
 
 		try {
-			const { removeRecipeToDo } = await import('@/lib/services/shopping.service');
-			await removeRecipeToDo(user.uid, id);
+			const { setRecipeInCollection } = await import('@/lib/services/collections.service');
+			await setRecipeInCollection(user.uid, TODO_COLLECTION_ID, id, false);
 			setIsInToDo(false);
 			showToast({
 				severity: 'success',
@@ -1135,7 +1138,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 		)}
 
 		{showCollectionPicker && user && id && (
-			<CollectionPicker userId={user.uid} recipeId={id} onClose={() => setShowCollectionPicker(false)} />
+			<CollectionPicker userId={user.uid} recipeId={id} onClose={() => { setShowCollectionPicker(false); setTodoCheck((n) => n + 1); }} />
 		)}
 
 		{/* Modal pour ajouter les ingrédients à la liste de course */}

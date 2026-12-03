@@ -11,26 +11,46 @@ import {
 	orderBy,
 	query,
 	serverTimestamp,
+	setDoc,
 	updateDoc
 } from 'firebase/firestore';
-import { COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
+import {
+	COLLECTION_NAME_MAX,
+	TODO_COLLECTION_ID,
+	TODO_COLLECTION_NAME,
+	type RecipeCollection
+} from '@/types/collection.types';
 
 const collectionsRef = (userId: string) => collection(db, 'users', userId, 'collections');
+
+/** « À faire » pas encore créée (aucune recette ajoutée) : affichée vide */
+const emptyTodoCollection = (): RecipeCollection => ({
+	id: TODO_COLLECTION_ID,
+	name: TODO_COLLECTION_NAME,
+	recipeIds: [],
+	createdAt: new Date(),
+	updatedAt: new Date()
+});
+
+export const isTodoCollection = (collectionId: string): boolean => collectionId === TODO_COLLECTION_ID;
 
 /** Nom nettoyé (espaces en trop retirés, longueur limitée) */
 export function cleanCollectionName(name: string): string {
 	return name.trim().replace(/\s+/g, ' ').slice(0, COLLECTION_NAME_MAX);
 }
 
-/** Collections de l'utilisateur, la plus récemment modifiée en premier */
+/** Collections de l'utilisateur : « À faire » d'abord, puis la plus récemment modifiée */
 export const getUserCollections = async (userId: string): Promise<RecipeCollection[]> => {
 	const snapshot = await getDocs(query(collectionsRef(userId), orderBy('updatedAt', 'desc')));
-	return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as RecipeCollection);
+	const all = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as RecipeCollection);
+	const todo = all.find((c) => isTodoCollection(c.id)) || emptyTodoCollection();
+	return [todo, ...all.filter((c) => !isTodoCollection(c.id))];
 };
 
 export const getCollection = async (userId: string, collectionId: string): Promise<RecipeCollection | null> => {
 	const snapshot = await getDoc(doc(collectionsRef(userId), collectionId));
-	return snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as RecipeCollection) : null;
+	if (snapshot.exists()) return { id: snapshot.id, ...snapshot.data() } as RecipeCollection;
+	return isTodoCollection(collectionId) ? emptyTodoCollection() : null;
 };
 
 /** Crée une collection, éventuellement avec une première recette ; renvoie son identifiant */
@@ -45,6 +65,7 @@ export const createCollection = async (userId: string, name: string, recipeIds: 
 };
 
 export const renameCollection = async (userId: string, collectionId: string, name: string): Promise<void> => {
+	if (isTodoCollection(collectionId)) throw new Error('La collection « À faire » ne se renomme pas');
 	await updateDoc(doc(collectionsRef(userId), collectionId), {
 		name: cleanCollectionName(name),
 		updatedAt: serverTimestamp()
@@ -52,18 +73,36 @@ export const renameCollection = async (userId: string, collectionId: string, nam
 };
 
 export const deleteCollection = async (userId: string, collectionId: string): Promise<void> => {
+	if (isTodoCollection(collectionId)) throw new Error('La collection « À faire » ne se supprime pas');
 	await deleteDoc(doc(collectionsRef(userId), collectionId));
 };
 
-/** Ajoute ou retire une recette d'une collection */
+/** Ajoute ou retire une recette d'une collection (« À faire » est créée au premier ajout) */
 export const setRecipeInCollection = async (
 	userId: string,
 	collectionId: string,
 	recipeId: string,
 	inside: boolean
 ): Promise<void> => {
-	await updateDoc(doc(collectionsRef(userId), collectionId), {
+	const ref = doc(collectionsRef(userId), collectionId);
+	if (inside && isTodoCollection(collectionId) && !(await getDoc(ref)).exists()) {
+		await setDoc(ref, {
+			name: TODO_COLLECTION_NAME,
+			recipeIds: [recipeId],
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp()
+		});
+		return;
+	}
+	await updateDoc(ref, {
 		recipeIds: inside ? arrayUnion(recipeId) : arrayRemove(recipeId),
 		updatedAt: serverTimestamp()
 	});
+};
+
+/** La recette est-elle dans la collection ? (false si la collection n'existe pas) */
+export const isRecipeInCollection = async (userId: string, collectionId: string, recipeId: string): Promise<boolean> => {
+	const snapshot = await getDoc(doc(collectionsRef(userId), collectionId));
+	const ids = snapshot.exists() ? snapshot.data().recipeIds : null;
+	return Array.isArray(ids) && ids.includes(recipeId);
 };

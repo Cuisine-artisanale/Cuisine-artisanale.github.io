@@ -6,7 +6,7 @@ import { Button } from 'primereact/button';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
-import { cleanCollectionName, createCollection, getUserCollections } from '@/lib/services/collections.service';
+import { cleanCollectionName, createCollection, getUserCollections, isTodoCollection } from '@/lib/services/collections.service';
 import { COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
 import './collections.css';
 
@@ -93,20 +93,13 @@ export default function CollectionsPage() {
 					<p className="collections-status">
 						<i className="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement de vos collections…
 					</p>
-				) : !error && collections.length === 0 ? (
-					<div className="collections-empty">
-						<i className="pi pi-folder-open" aria-hidden="true"></i>
-						<h3>Aucune collection pour l&apos;instant</h3>
-						<p>
-							Créez-en une ci-dessus, ou utilisez le bouton « Collection » sur la page d&apos;une recette.
-						</p>
-					</div>
-				) : (
+				) : error ? null : (
+					<>
 					<ul className="collections-list">
 						{collections.map((c) => (
 							<li key={c.id}>
 								<Link href={`/account/collections/${c.id}`} className="collections-card">
-									<i className="pi pi-folder" aria-hidden="true"></i>
+									<i className={`pi ${isTodoCollection(c.id) ? 'pi-bookmark' : 'pi-folder'}`} aria-hidden="true"></i>
 									<span className="collections-card-name">{c.name}</span>
 									<span className="collections-card-count">
 										{c.recipeIds.length} recette{c.recipeIds.length > 1 ? 's' : ''}
@@ -115,6 +108,13 @@ export default function CollectionsPage() {
 							</li>
 						))}
 					</ul>
+					{/* Seule « À faire », toujours présente : on explique comment en créer d'autres */}
+					{collections.length === 1 && (
+						<p className="collections-hint">
+							Créez une collection ci-dessus, ou utilisez le bouton « Collection » sur la page d&apos;une recette.
+						</p>
+					)}
+					</>
 				)}
 			</div>
 		</RequireEmailVerification>
