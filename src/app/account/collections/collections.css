@@ -1,0 +1,245 @@
+.collections-page {
+	padding: 2rem;
+}
+
+.collections-header {
+	margin-bottom: 1.5rem;
+}
+
+.collections-header h2 {
+	margin: 0 0 0.5rem;
+	color: var(--text-color);
+}
+
+.collections-header p {
+	margin: 0;
+	color: var(--text-color-secondary);
+	max-width: 42rem;
+}
+
+.collections-new {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 2rem;
+}
+
+.collections-new .p-inputtext {
+	flex: 1;
+	min-width: 14rem;
+}
+
+.collections-status {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--text-color-secondary);
+}
+
+.collections-page .error-message {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 1rem;
+	background: var(--red-50);
+	color: var(--red-700);
+	border-radius: var(--border-radius);
+	margin-bottom: 1rem;
+}
+
+.collections-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 3rem 1rem;
+	text-align: center;
+	color: var(--text-color-secondary);
+}
+
+.collections-empty > .pi {
+	font-size: 3.5rem;
+	opacity: 0.5;
+	margin-bottom: 1rem;
+}
+
+.collections-empty h3 {
+	margin: 0 0 0.5rem;
+	color: var(--text-color);
+}
+
+.collections-explore {
+	margin-top: 1rem;
+	color: var(--primary-color);
+	font-weight: 600;
+}
+
+.collections-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 1rem;
+}
+
+.collections-card {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 0.75rem;
+	row-gap: 0.25rem;
+	padding: 1.25rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	color: var(--text-color);
+	text-decoration: none;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.collections-card:hover {
+	border-color: var(--primary-color);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.collections-card > .pi {
+	grid-row: span 2;
+	font-size: 1.5rem;
+	color: var(--primary-color);
+}
+
+.collections-card-name {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.collections-card-count {
+	color: var(--text-color-secondary);
+	font-size: 0.875rem;
+}
+
+.collections-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 1rem;
+	color: var(--text-color-secondary);
+	text-decoration: none;
+}
+
+.collections-back:hover {
+	color: var(--primary-color);
+}
+
+.collection-detail-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.collection-detail-header h2 {
+	margin: 0;
+	color: var(--text-color);
+	overflow-wrap: anywhere;
+}
+
+.collection-detail-header .collections-new {
+	flex: 1;
+	margin-bottom: 0;
+}
+
+.collection-detail-tools {
+	display: flex;
+}
+
+.collection-ingredients {
+	margin-bottom: 2rem;
+	padding: 1.25rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+}
+
+.collection-ingredients-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.collection-ingredients-head h3 {
+	margin: 0 0 0.25rem;
+	color: var(--text-color);
+}
+
+.collection-ingredients-head p {
+	margin: 0;
+	color: var(--text-color-secondary);
+}
+
+.collection-ingredients-list {
+	list-style: none;
+	margin: 1rem 0 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 0.5rem;
+}
+
+.collection-ingredients-list li {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--border-radius);
+	background: var(--surface-ground);
+}
+
+.collection-ingredient-name {
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.collection-ingredient-total {
+	color: var(--text-color);
+}
+
+.collection-ingredient-recipes {
+	margin-left: auto;
+	color: var(--primary-color);
+	font-size: 0.85rem;
+	white-space: nowrap;
+}
+
+.collections-page .recipes-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 2rem;
+	width: 100%;
+}
+
+.collections-page .recipe-card-wrapper {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+}
+
+.collections-page .recipe-card-wrapper > :first-child {
+	width: 100%;
+}
+
+@media screen and (max-width: 768px) {
+	.collections-page {
+		padding: 1rem;
+	}
+
+	.collections-page .recipes-grid {
+		grid-template-columns: 1fr;
+		gap: 1.5rem;
+	}
+}

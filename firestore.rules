@@ -64,6 +64,20 @@ service cloud.firestore {
                                     'video', 'images', 'imageCredit', 'recipeParts', 'titleKeywords', 'updatedAt']);
     }
 
+    // === Collections personnelles de recettes ===
+    // Listes nommées de recettes publiques (ex. « Semaine du 7 décembre »), privées à leur propriétaire.
+    match /users/{userId}/collections/{collectionId} {
+      function isValidCollection(data) {
+        return data.keys().hasOnly(['name', 'recipeIds', 'createdAt', 'updatedAt'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+          && data.recipeIds is list && data.recipeIds.size() <= 50;
+      }
+
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() && request.auth.uid == userId
+                            && isValidCollection(request.resource.data);
+    }
+
     // === Profils publics ===
     // Copie de la partie publique de /users, écrite uniquement par la Cloud Function syncPublicProfile.
     match /publicProfiles/{userId} {

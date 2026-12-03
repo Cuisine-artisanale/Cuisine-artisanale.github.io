@@ -20,6 +20,7 @@ const ROUTE_LABELS: Record<string, string> = {
 	"mes-recettes": "Mes Recettes",
 	"mes-favoris": "Mes Favoris",
 	carnet: "Mon Carnet",
+	collections: "Mes Collections",
 
 	recettes: "Recettes",
 	"add-recipe": "Ajouter une Recette",
@@ -60,7 +61,9 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({
 
 		return segments.map((segment, index) => {
 			const url = "/" + segments.slice(0, index + 1).join("/");
+			// Identifiant d'une collection (/account/collections/<id>) : pas de libellé lisible
 			const label =
+				(segments[index - 1] === "collections" ? "Collection" : undefined) ??
 				allLabels[segment] ??
 				segment.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 

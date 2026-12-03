@@ -39,6 +39,8 @@ function formatReviewDate(iso?: string): string {
 
 // Chargé uniquement à l'ouverture du mode cuisine
 const CookingMode = dynamic(() => import('@/components/features/CookingMode/CookingMode'), { ssr: false });
+// Chargé uniquement à l'ouverture de « Ajouter à une collection » (il importe Firestore)
+const CollectionPicker = dynamic(() => import('@/components/features/CollectionPicker/CollectionPicker'), { ssr: false });
 
 /** Durée lisible : 45 → « 45 min », 90 → « 1 h 30 ». */
 function formatDuration(minutes: number): string {
@@ -99,6 +101,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 	const [isExporting, setIsExporting] = useState(false);
 	const [isInToDo, setIsInToDo] = useState<boolean>(false);
 	const [showAddIngredientsDialog, setShowAddIngredientsDialog] = useState(false);
+	const [showCollectionPicker, setShowCollectionPicker] = useState(false);
 	const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
 
 	// ---- Ajustement des portions ----
@@ -867,6 +870,12 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 									{isInToDo ? 'Dans ma liste' : 'À faire'}
 								</button>
 							)}
+							{user && (
+								<button type="button" className="recipe-action" onClick={() => setShowCollectionPicker(true)}>
+									<span className="pi pi-folder-open" aria-hidden="true"></span>
+									Collection
+								</button>
+							)}
 							<button type="button" className="recipe-action" onClick={handleShare}>
 								<span className="pi pi-share-alt" aria-hidden="true"></span>
 								Partager
@@ -1123,6 +1132,10 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				}))}
 				onClose={() => setCookingMode(false)}
 			/>
+		)}
+
+		{showCollectionPicker && user && id && (
+			<CollectionPicker userId={user.uid} recipeId={id} onClose={() => setShowCollectionPicker(false)} />
 		)}
 
 		{/* Modal pour ajouter les ingrédients à la liste de course */}

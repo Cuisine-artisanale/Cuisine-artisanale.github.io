@@ -1,0 +1,308 @@
+"use client";
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { doc, getDoc } from 'firebase/firestore';
+import { Button } from 'primereact/button';
+import { InputText } from 'primereact/inputtext';
+import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
+import { db } from '@/lib/config/firebase';
+import { useAuth } from '@/contexts/AuthContext/AuthContext';
+import { useToast } from '@/contexts/ToastContext/ToastContext';
+import { useUnits } from '@/hooks/useUnits';
+import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
+import Recette from '@/components/features/Recette/Recette';
+import {
+	cleanCollectionName,
+	deleteCollection,
+	getCollection,
+	renameCollection,
+	setRecipeInCollection
+} from '@/lib/services/collections.service';
+import { addIngredientsToShoppingList } from '@/lib/services/shopping.service';
+import { getRecipeStats } from '@/lib/utils/recipe-stats';
+import { formatAmount } from '@/lib/utils/units';
+import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
+import { COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
+import type { Recipe } from '@/types';
+import '../collections.css';
+
+type State =
+	| { status: 'loading' }
+	| { status: 'missing' }
+	| { status: 'error' }
+	| { status: 'ready'; collection: RecipeCollection; recipes: Recipe[] };
+
+/** Détail d'une collection : ses recettes, leurs ingrédients communs et l'ajout à la liste de course. */
+export default function CollectionDetailPage() {
+	const params = useParams<{ id: string }>();
+	const collectionId = params?.id || '';
+	const router = useRouter();
+	const { user } = useAuth();
+	const { showToast } = useToast();
+	const { index } = useUnits();
+	const uid = user?.uid;
+	const [state, setState] = useState<State>({ status: 'loading' });
+	const [editingName, setEditingName] = useState<string | null>(null);
+	const [addingToList, setAddingToList] = useState(false);
+
+	useEffect(() => {
+		if (!uid || !collectionId) return;
+		let cancelled = false;
+
+		(async () => {
+			try {
+				const found = await getCollection(uid, collectionId);
+				if (!found) {
+					if (!cancelled) setState({ status: 'missing' });
+					return;
+				}
+				// Une recette supprimée ou dépubliée depuis son ajout est simplement ignorée
+				const snapshots = await Promise.all(found.recipeIds.map((id) => getDoc(doc(db, 'recipes', id)).catch(() => null)));
+				const recipes = snapshots
+					.filter((s) => s?.exists())
+					.map((s) => ({ ...(s!.data() as Recipe), id: s!.id }));
+				if (!cancelled) setState({ status: 'ready', collection: found, recipes });
+			} catch (error) {
+				console.error('Collection indisponible :', error);
+				if (!cancelled) setState({ status: 'error' });
+			}
+		})();
+
+		return () => { cancelled = true; };
+	}, [uid, collectionId]);
+
+	const recipes = state.status === 'ready' ? state.recipes : null;
+	const overview = useMemo(() => (recipes ? getIngredientOverview(recipes, index) : null), [recipes, index]);
+
+	if (state.status === 'loading') {
+		return (
+			<RequireEmailVerification>
+				<p className="collections-status collections-page">
+					<i className="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement de la collection…
+				</p>
+			</RequireEmailVerification>
+		);
+	}
+
+	if (state.status !== 'ready') {
+		return (
+			<RequireEmailVerification>
+				<div className="collections-page">
+					<div className="error-message">
+						<i className="pi pi-exclamation-triangle" aria-hidden="true"></i>
+						<span>
+							{state.status === 'missing' ? 'Cette collection n\'existe pas ou a été supprimée.' : 'Erreur lors du chargement de la collection.'}
+						</span>
+					</div>
+					<Link href="/account/collections" className="collections-back">
+						<i className="pi pi-arrow-left" aria-hidden="true"></i> Mes collections
+					</Link>
+				</div>
+			</RequireEmailVerification>
+		);
+	}
+
+	const { collection } = state;
+
+	const updateCollection = (changes: Partial<RecipeCollection>, nextRecipes = state.recipes) => {
+		setState({ status: 'ready', collection: { ...collection, ...changes }, recipes: nextRecipes });
+	};
+
+	const handleRename = async (event: React.FormEvent) => {
+		event.preventDefault();
+		const name = cleanCollectionName(editingName || '');
+		if (!uid || !name) return;
+		try {
+			await renameCollection(uid, collection.id, name);
+			updateCollection({ name });
+			setEditingName(null);
+		} catch (error) {
+			console.error('Collection non renommée :', error);
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible de renommer la collection' });
+		}
+	};
+
+	const handleDelete = () => {
+		confirmDialog({
+			message: `Supprimer la collection « ${collection.name} » ? Les recettes elles-mêmes ne sont pas supprimées.`,
+			header: 'Supprimer la collection',
+			icon: 'pi pi-exclamation-triangle',
+			acceptLabel: 'Supprimer',
+			rejectLabel: 'Annuler',
+			acceptClassName: 'p-button-danger',
+			accept: async () => {
+				if (!uid) return;
+				try {
+					await deleteCollection(uid, collection.id);
+					router.push('/account/collections');
+				} catch (error) {
+					console.error('Collection non supprimée :', error);
+					showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible de supprimer la collection' });
+				}
+			}
+		});
+	};
+
+	const handleRemoveRecipe = async (recipeId: string) => {
+		if (!uid) return;
+		try {
+			await setRecipeInCollection(uid, collection.id, recipeId, false);
+			updateCollection(
+				{ recipeIds: collection.recipeIds.filter((id) => id !== recipeId) },
+				state.recipes.filter((r) => r.id !== recipeId)
+			);
+		} catch (error) {
+			console.error('Recette non retirée :', error);
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible de retirer la recette' });
+		}
+	};
+
+	const handleAddAllToShoppingList = async () => {
+		if (!uid) return;
+		setAddingToList(true);
+		try {
+			// Une recette après l'autre : chaque ajout relit la liste pour additionner les quantités communes
+			for (const recipe of state.recipes) {
+				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients);
+				if (ingredients.length > 0) {
+					await addIngredientsToShoppingList(uid, ingredients, recipe.id, recipe.title);
+				}
+			}
+			showToast({
+				severity: 'success',
+				summary: 'Liste de course',
+				detail: 'Les ingrédients de la collection ont été ajoutés'
+			});
+		} catch (error) {
+			console.error('Ingrédients non ajoutés :', error);
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter les ingrédients à la liste de course' });
+		} finally {
+			setAddingToList(false);
+		}
+	};
+
+	const hasIngredients = state.recipes.some((r) => r.recipeParts?.some((p) => p.ingredients.length > 0));
+
+	return (
+		<RequireEmailVerification>
+			<div className="collections-page">
+				<ConfirmDialog />
+				<Link href="/account/collections" className="collections-back">
+					<i className="pi pi-arrow-left" aria-hidden="true"></i> Mes collections
+				</Link>
+
+				<div className="collection-detail-header">
+					{editingName === null ? (
+						<>
+							<h2>{collection.name}</h2>
+							<div className="collection-detail-tools">
+								<Button
+									icon="pi pi-pencil"
+									text
+									rounded
+									aria-label="Renommer la collection"
+									onClick={() => setEditingName(collection.name)}
+								/>
+								<Button
+									icon="pi pi-trash"
+									text
+									rounded
+									severity="danger"
+									aria-label="Supprimer la collection"
+									onClick={handleDelete}
+								/>
+							</div>
+						</>
+					) : (
+						<form className="collections-new" onSubmit={handleRename}>
+							<InputText
+								value={editingName}
+								onChange={(e) => setEditingName(e.target.value)}
+								aria-label="Nom de la collection"
+								maxLength={COLLECTION_NAME_MAX}
+								autoFocus
+							/>
+							<Button type="submit" label="Enregistrer" disabled={!cleanCollectionName(editingName)} />
+							<Button type="button" label="Annuler" text onClick={() => setEditingName(null)} />
+						</form>
+					)}
+				</div>
+
+				{state.recipes.length === 0 ? (
+					<div className="collections-empty">
+						<i className="pi pi-folder-open" aria-hidden="true"></i>
+						<h3>Cette collection est vide</h3>
+						<p>Ajoutez-y des recettes avec le bouton « Collection » sur la page d&apos;une recette.</p>
+						<Link href="/recettes" className="collections-explore">Parcourir les recettes</Link>
+					</div>
+				) : (
+					<>
+						{overview && hasIngredients && (
+							<section className="collection-ingredients" aria-labelledby="collection-ingredients-title">
+								<div className="collection-ingredients-head">
+									<div>
+										<h3 id="collection-ingredients-title">Ingrédients partagés</h3>
+										<p>
+											{overview.distinctCount} ingrédient{overview.distinctCount > 1 ? 's' : ''} différent{overview.distinctCount > 1 ? 's' : ''} pour {state.recipes.length} recette{state.recipes.length > 1 ? 's' : ''}
+											{overview.shared.length > 0
+												? `, dont ${overview.shared.length} utilisé${overview.shared.length > 1 ? 's' : ''} dans plusieurs recettes.`
+												: ', aucun en commun pour l\'instant.'}
+										</p>
+									</div>
+									<Button
+										label="Tout ajouter à la liste de course"
+										icon="pi pi-shopping-cart"
+										loading={addingToList}
+										onClick={handleAddAllToShoppingList}
+									/>
+								</div>
+								{overview.shared.length > 0 && (
+									<ul className="collection-ingredients-list">
+										{overview.shared.map((ing) => (
+											<li key={ing.name}>
+												<span className="collection-ingredient-name">{ing.name}</span>
+												{ing.total && (
+													<span className="collection-ingredient-total">
+														{formatAmount(ing.total.quantity, index, { unitId: ing.total.unitId, unit: ing.total.unit }).text}
+													</span>
+												)}
+												<span className="collection-ingredient-recipes" title={ing.recipeTitles.join(', ')}>
+													{ing.recipeTitles.length} recettes
+												</span>
+											</li>
+										))}
+									</ul>
+								)}
+							</section>
+						)}
+
+						<div className="recipes-grid">
+							{state.recipes.map((recipe) => (
+								<div key={recipe.id} className="recipe-card-wrapper">
+									<Recette
+										recetteId={recipe.id}
+										title={recipe.title}
+										type={recipe.type}
+										images={recipe.images}
+										position={recipe.position}
+										url={recipe.url}
+										stats={getRecipeStats(recipe as unknown as Record<string, unknown>)}
+									/>
+									<Button
+										label="Retirer de la collection"
+										icon="pi pi-times"
+										text
+										size="small"
+										severity="secondary"
+										onClick={() => handleRemoveRecipe(recipe.id)}
+									/>
+								</div>
+							))}
+						</div>
+					</>
+				)}
+			</div>
+		</RequireEmailVerification>
+	);
+}
