@@ -12,6 +12,7 @@ import {
 	clearShoppingList
 } from '@/lib/services/shopping.service';
 import type { ShoppingList, ShoppingListItem } from '@/types/shopping.types';
+import { itemRecipes } from '@/lib/utils/shopping-merge';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Checkbox } from 'primereact/checkbox';
@@ -301,10 +302,10 @@ export default function ListeDeCoursePage() {
 												{item.quantity} {item.unit}
 											</div>
 										)}
-										{item.recipeTitle && (
+										{itemRecipes(item).some((r) => r.title) && (
 											<div className="item-recipe">
 												<i className="pi pi-book"></i>
-												{item.recipeTitle}
+												{itemRecipes(item).map((r) => r.title).filter(Boolean).join(', ')}
 											</div>
 										)}
 									</div>

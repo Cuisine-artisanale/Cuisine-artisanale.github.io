@@ -1,7 +1,7 @@
 import { db } from "@/lib/config/firebase";
 import { loadUnits } from "@/lib/services/units.service";
 import { buildUnitIndex } from "@/lib/utils/units";
-import { mergeShoppingItems } from "@/lib/utils/shopping-merge";
+import { itemRecipes, mergeShoppingItems } from "@/lib/utils/shopping-merge";
 import {
 	doc,
 	getDoc,
@@ -70,8 +70,8 @@ export const getRecipeIdsOnShoppingList = async (userId: string): Promise<Set<st
 	const shoppingList = await getOrCreateShoppingList(userId);
 	return new Set(
 		(shoppingList.items || [])
-			.filter((item) => !item.checked && item.recipeId)
-			.map((item) => item.recipeId as string)
+			.filter((item) => !item.checked)
+			.flatMap((item) => itemRecipes(item).map((recipe) => recipe.id))
 	);
 };
 
@@ -98,6 +98,7 @@ export const addIngredientsToShoppingList = async (
 			checked: false,
 			recipeId,
 			recipeTitle,
+			...(recipeId ? { recipes: [{ id: recipeId, title: recipeTitle || '' }] } : {}),
 			createdAt: new Date()
 		}));
 

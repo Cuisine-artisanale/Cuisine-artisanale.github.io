@@ -1,6 +1,25 @@
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import { addAmounts, type UnitIndex } from '@/lib/utils/units';
-import type { ShoppingListItem } from '@/types/shopping.types';
+import type { ShoppingItemRecipe, ShoppingListItem } from '@/types/shopping.types';
+
+/** Recettes d'origine d'un article (anciennes lignes : seulement recipeId / recipeTitle) */
+export function itemRecipes(item: ShoppingListItem): ShoppingItemRecipe[] {
+	if (Array.isArray(item.recipes)) return item.recipes;
+	return item.recipeId ? [{ id: item.recipeId, title: item.recipeTitle || '' }] : [];
+}
+
+/** Reporte sur `target` les recettes de `source` qu'il n'a pas encore */
+function addRecipes(target: ShoppingListItem, source: ShoppingListItem): void {
+	const recipes = [...itemRecipes(target)];
+	for (const recipe of itemRecipes(source)) {
+		if (!recipes.some((r) => r.id === recipe.id)) recipes.push(recipe);
+	}
+	if (recipes.length === 0) return;
+	target.recipes = recipes;
+	// Lecteurs qui ne connaissent que la première recette
+	target.recipeId = recipes[0].id;
+	target.recipeTitle = recipes[0].title;
+}
 
 /**
  * Ajoute des articles à une liste de course sans doublon. Deux articles sont « le même »
@@ -26,8 +45,11 @@ export function mergeShoppingItems(items: ShoppingListItem[], newItems: Shopping
 			continue;
 		}
 
-		// Pas de quantité : l'ingrédient est déjà sur la liste
-		if (!newItem.quantity) continue;
+		// Pas de quantité : l'ingrédient est déjà sur la liste (cette recette y est désormais comptée)
+		if (!newItem.quantity) {
+			addRecipes(sameName[0], newItem);
+			continue;
+		}
 
 		const withSum = sameName
 			.filter((item) => item.quantity)
@@ -37,6 +59,7 @@ export function mergeShoppingItems(items: ShoppingListItem[], newItems: Shopping
 			withSum.item.quantity = withSum.sum.quantity;
 			withSum.item.unit = withSum.sum.unit;
 			if (withSum.sum.unitId) withSum.item.unitId = withSum.sum.unitId;
+			addRecipes(withSum.item, newItem);
 			continue;
 		}
 
@@ -46,6 +69,7 @@ export function mergeShoppingItems(items: ShoppingListItem[], newItems: Shopping
 			withoutQuantity.unit = newItem.unit;
 			if (newItem.unitId) withoutQuantity.unitId = newItem.unitId;
 			else delete withoutQuantity.unitId;
+			addRecipes(withoutQuantity, newItem);
 			continue;
 		}
 
