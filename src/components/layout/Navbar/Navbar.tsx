@@ -144,6 +144,8 @@ const Navbar: React.FC = () => {
 				<Button
 				  className="user-menu-trigger"
 				  onClick={(e) => overlayPanelRef.current?.toggle(e)}
+				  aria-label={`Menu du compte : ${displayName || "Utilisateur"}`}
+				  title={displayName || "Utilisateur"}
 				>
 				  {user.photoURL ? (
 					<Avatar image={user.photoURL} shape="circle" />
@@ -190,6 +192,7 @@ const Navbar: React.FC = () => {
 				  label="Se connecter"
 				  icon="pi pi-sign-in"
 				  className="p-button-outlined login-btn"
+				  aria-label="Se connecter"
 				  onClick={handleLogin}
 				/>
 			  </div>

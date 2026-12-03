@@ -24,6 +24,7 @@
 	text-decoration: none;
 	font-size: 1rem;
 	padding: 0.5rem;
+	white-space: nowrap;
 	display: flex;
 	align-items: center;
 	border-radius: var(--border-radius);
@@ -33,6 +34,30 @@
 .nav-link:hover,
 .nav-link.active {
 	color: var(--primary-color);
+}
+
+/* Écrans moyens (avant le menu mobile) : six liens sur une ligne, sans retour à la ligne */
+@media screen and (max-width: 1199px) {
+	.ButtonLinkNav:not(.mobile) .menu {
+		gap: 0.5rem;
+	}
+}
+
+@media screen and (max-width: 1050px) {
+	.ButtonLinkNav:not(.mobile) .menu {
+		gap: 0.25rem;
+	}
+}
+
+@media screen and (max-width: 979px) {
+	.ButtonLinkNav:not(.mobile) .menu {
+		gap: 0.1rem;
+	}
+
+	.ButtonLinkNav:not(.mobile) .nav-link {
+		padding: 0.5rem 0.3rem;
+		font-size: 0.9rem;
+	}
 }
 
 /* Mobile Styles */

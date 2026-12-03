@@ -41,6 +41,11 @@
 	margin: 0;
 	border-right: 2px solid var(--surface-border);
 	padding-right: 1rem;
+	white-space: nowrap;
+}
+
+.login-btn {
+	white-space: nowrap;
 }
 
 /* Navigation */
@@ -185,7 +190,15 @@
 }
 
 /* Responsive Design */
-@media screen and (max-width: 1024px) {
+/* Entre 768 et 1199 px, --container-width vaut 768px (index.css) : la barre garde toute la largeur de l'écran */
+@media screen and (min-width: 768px) and (max-width: 1199px) {
+	.navbar-container {
+	max-width: none;
+	}
+}
+
+/* Écrans moyens : titre, connexion et marges resserrés ; l'avatar seul suffit (nom dans l'aria-label et l'infobulle du bouton) */
+@media screen and (max-width: 1199px) {
 	.navbar-navigation {
 	margin: 0 1rem;
 	}
@@ -194,8 +207,59 @@
 	font-size: 1.25rem;
 	}
 
+	.navbar-actions .login-btn {
+	padding: 0.5rem 0.9rem !important;
+	}
+}
+
+/* Le nom de l'utilisateur ne revient qu'à partir de 1280 px, et reste court jusqu'à 1440 px */
+@media screen and (max-width: 1279px) {
+	.user-menu-trigger .user-name,
+	.user-menu-trigger .user-role {
+	display: none;
+	}
+
+	.user-menu-trigger {
+	gap: 0.25rem !important;
+	padding: 0.35rem 0.6rem !important;
+	}
+
+	.user-menu-trigger .pi-chevron-down {
+	margin-left: 0;
+	}
+}
+
+@media screen and (min-width: 1280px) and (max-width: 1439px) {
 	.user-name {
-	max-width: 120px;
+	max-width: 110px;
+	}
+}
+
+@media screen and (max-width: 979px) {
+	.navbar-navigation {
+	margin: 0 0.5rem;
+	}
+
+	.site-title {
+	font-size: 1.1rem;
+	padding-right: 0.75rem;
+	}
+
+	/* Connexion : l'icône seule (le libellé reste dans l'aria-label) */
+	.navbar-actions .login-btn .p-button-label {
+	display: none;
+	}
+
+	.navbar-actions .login-btn {
+	padding: 0.5rem 0.75rem !important;
+	}
+
+	.navbar-actions .login-btn .p-button-icon {
+	margin: 0 !important;
+	}
+
+	.navbar-actions {
+	gap: 0.5rem;
 	}
 }
 
