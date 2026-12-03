@@ -1,0 +1,33 @@
+/* Page « Que cuisiner avec ce que j'ai dans le frigo ? » */
+.frigo-page {
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 2rem;
+	min-height: 100vh;
+}
+
+.frigo-header {
+	margin: 1rem 0 2rem;
+}
+
+.frigo-header h1 {
+	color: var(--text-color);
+	font-size: 2rem;
+	margin-bottom: 0.75rem;
+}
+
+.frigo-header p {
+	color: var(--text-color-secondary);
+	max-width: 70ch;
+	line-height: 1.6;
+}
+
+@media screen and (max-width: 768px) {
+	.frigo-page {
+		padding: 1rem;
+	}
+
+	.frigo-header h1 {
+		font-size: 1.6rem;
+	}
+}

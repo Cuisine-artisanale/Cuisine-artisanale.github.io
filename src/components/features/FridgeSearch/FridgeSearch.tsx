@@ -1,0 +1,218 @@
+"use client";
+import React, { useEffect, useState } from 'react';
+import Recette from '@/components/features/Recette/Recette';
+import { ingredientNameKey } from '@/lib/utils/ingredient-name';
+import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
+import './FridgeSearch.css';
+
+interface FridgeSearchProps {
+	/** Ingrédients des recettes du site, proposés pendant la saisie */
+	knownIngredients: string[];
+}
+
+/** Contenu du frigo gardé sur l'appareil (pas de compte nécessaire) */
+const STORAGE_KEY = 'cuisine-artisanale:frigo';
+const MAX_INGREDIENTS = 20;
+const MAX_LENGTH = 60;
+/** Exemples proposés quand le frigo est vide */
+const EXAMPLES = ['Poireaux', 'Crème fraîche', 'Lardons', 'Œufs', 'Pommes de terre', 'Fromage'];
+
+type Results =
+	| { status: 'idle' }
+	| { status: 'loading' }
+	| { status: 'error' }
+	| { status: 'ready'; suggestions: CollectionSuggestion[] };
+
+export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
+	const [ingredients, setIngredients] = useState<string[]>([]);
+	const [restored, setRestored] = useState(false);
+	const [input, setInput] = useState('');
+	const [results, setResults] = useState<Results>({ status: 'idle' });
+
+	// Frigo de la dernière visite (lu après le rendu : le serveur ne connaît pas l'appareil)
+	useEffect(() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+			if (Array.isArray(saved)) {
+				setIngredients(saved.filter((i): i is string => typeof i === 'string').slice(0, MAX_INGREDIENTS));
+			}
+		} catch {
+			// Stockage indisponible ou illisible : on part d'un frigo vide
+		}
+		setRestored(true);
+	}, []);
+
+	useEffect(() => {
+		if (!restored) return;
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients));
+		} catch {
+			// Navigation privée ou stockage plein : le frigo ne sera simplement pas retenu
+		}
+	}, [ingredients, restored]);
+
+	// Recettes recalculées à chaque changement (petit délai pour grouper les ajouts rapides)
+	useEffect(() => {
+		if (!restored) return;
+		if (ingredients.length === 0) {
+			setResults({ status: 'idle' });
+			return;
+		}
+		setResults({ status: 'loading' });
+		const controller = new AbortController();
+		const timer = setTimeout(() => {
+			const query = ingredients.map((i) => `i=${encodeURIComponent(i)}`).join('&');
+			fetch(`/api/frigo?${query}`, { signal: controller.signal })
+				.then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+				.then((data: { suggestions: CollectionSuggestion[] }) => setResults({ status: 'ready', suggestions: data.suggestions }))
+				.catch((error) => {
+					if (controller.signal.aborted) return;
+					console.error('Recettes du frigo indisponibles :', error);
+					setResults({ status: 'error' });
+				});
+		}, 250);
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}, [ingredients, restored]);
+
+	const addIngredient = (raw: string) => {
+		const name = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_LENGTH);
+		if (!name) return;
+		const key = ingredientNameKey(name);
+		setIngredients((current) =>
+			current.length >= MAX_INGREDIENTS || current.some((i) => ingredientNameKey(i) === key) ? current : [...current, name]
+		);
+		setInput('');
+	};
+
+	const removeIngredient = (name: string) => {
+		setIngredients((current) => current.filter((i) => i !== name));
+	};
+
+	const handleSubmit = (event: React.FormEvent) => {
+		event.preventDefault();
+		// « poireaux, crème » : plusieurs ingrédients d'un coup
+		input.split(/[,;]/).forEach(addIngredient);
+	};
+
+	const full = ingredients.length >= MAX_INGREDIENTS;
+
+	return (
+		<div className="fridge-search">
+			<form className="fridge-form" onSubmit={handleSubmit}>
+				<label htmlFor="fridge-input" className="fridge-label">Dans mon frigo</label>
+				<div className="fridge-input-row">
+					<input
+						id="fridge-input"
+						type="text"
+						list="fridge-known-ingredients"
+						value={input}
+						onChange={(e) => setInput(e.target.value)}
+						placeholder={full ? 'Frigo plein : retirez un ingrédient' : 'Ex. poireaux, crème fraîche…'}
+						autoComplete="off"
+						maxLength={MAX_LENGTH * 3}
+						disabled={full}
+					/>
+					<button type="submit" className="fridge-add" disabled={!input.trim() || full}>
+						<span className="pi pi-plus" aria-hidden="true"></span>
+						Ajouter
+					</button>
+				</div>
+				<datalist id="fridge-known-ingredients">
+					{knownIngredients.map((name) => <option key={name} value={name} />)}
+				</datalist>
+			</form>
+
+			{ingredients.length > 0 ? (
+				<div className="fridge-chips">
+					<ul aria-label="Ingrédients de mon frigo">
+						{ingredients.map((name) => (
+							<li key={name}>
+								{name}
+								<button type="button" aria-label={`Retirer ${name}`} onClick={() => removeIngredient(name)}>
+									<span className="pi pi-times" aria-hidden="true"></span>
+								</button>
+							</li>
+						))}
+					</ul>
+					<button type="button" className="fridge-clear" onClick={() => setIngredients([])}>
+						Vider le frigo
+					</button>
+				</div>
+			) : (
+				restored && (
+					<div className="fridge-examples">
+						<span>Par exemple :</span>
+						{EXAMPLES.map((name) => (
+							<button key={name} type="button" onClick={() => addIngredient(name)}>
+								<span className="pi pi-plus" aria-hidden="true"></span>
+								{name}
+							</button>
+						))}
+					</div>
+				)
+			)}
+
+			<section className="fridge-results" aria-live="polite" aria-busy={results.status === 'loading'}>
+				{results.status === 'loading' && (
+					<p className="fridge-status">
+						<span className="pi pi-spin pi-spinner" aria-hidden="true"></span> Recherche des recettes…
+					</p>
+				)}
+				{results.status === 'error' && (
+					<p className="fridge-status">Impossible de chercher les recettes pour le moment. Réessayez dans un instant.</p>
+				)}
+				{results.status === 'ready' && results.suggestions.length === 0 && (
+					<p className="fridge-status">
+						Aucune recette n&apos;utilise encore ces ingrédients ensemble. Essayez d&apos;en ajouter d&apos;autres,
+						ou un nom plus simple (« crème » plutôt que « crème liquide entière »).
+					</p>
+				)}
+				{results.status === 'ready' && results.suggestions.length > 0 && (
+					<>
+						<h2 className="fridge-results-title">
+							{results.suggestions.length} recette{results.suggestions.length > 1 ? 's' : ''} pour vous
+						</h2>
+						<div className="fridge-grid">
+							{results.suggestions.map((s) => (
+								<div key={s.recetteId} className="fridge-card">
+									<Recette
+										recetteId={s.recetteId}
+										title={s.title}
+										type={s.type}
+										images={s.images}
+										position={s.position}
+										url={s.url}
+										stats={s.stats}
+										time={s.time}
+									/>
+									<div className="fridge-match">
+										<p className="fridge-have">
+											<span className="pi pi-check" aria-hidden="true"></span>
+											Vous avez : {s.sharedIngredients.join(', ')}
+										</p>
+										<p className={`fridge-missing${s.missingCount === 0 ? ' is-complete' : ''}`}>
+											{s.missingCount === 0 ? (
+												<>
+													<span className="pi pi-star" aria-hidden="true"></span>
+													Rien à acheter
+												</>
+											) : (
+												<>
+													<span className="pi pi-shopping-cart" aria-hidden="true"></span>
+													À acheter ({s.missingCount}) : {s.missingIngredients.join(', ')}
+												</>
+											)}
+										</p>
+									</div>
+								</div>
+							))}
+						</div>
+					</>
+				)}
+			</section>
+		</div>
+	);
+}

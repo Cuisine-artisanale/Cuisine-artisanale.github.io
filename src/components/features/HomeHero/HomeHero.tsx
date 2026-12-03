@@ -40,6 +40,10 @@ export default function HomeHero() {
 					<span className="pi pi-map-marker" aria-hidden="true"></span>
 					Par région
 				</Link>
+				<Link href="/frigo">
+					<span className="pi pi-box" aria-hidden="true"></span>
+					Avec mon frigo
+				</Link>
 				<Link href="/import-tiktok">
 					<span className="pi pi-video" aria-hidden="true"></span>
 					Importer depuis TikTok
