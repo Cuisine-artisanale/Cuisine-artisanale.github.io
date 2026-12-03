@@ -1,6 +1,8 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Recette from '@/components/features/Recette/Recette';
+import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import './FridgeSearch.css';
@@ -17,6 +19,8 @@ const MAX_LENGTH = 60;
 /** Exemples proposés quand le frigo est vide */
 const EXAMPLES = ['Poireaux', 'Crème fraîche', 'Lardons', 'Œufs', 'Pommes de terre', 'Fromage'];
 
+const CollectionPicker = dynamic(() => import('@/components/features/CollectionPicker/CollectionPicker'), { ssr: false });
+
 type Results =
 	| { status: 'idle' }
 	| { status: 'loading' }
@@ -28,6 +32,9 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 	const [restored, setRestored] = useState(false);
 	const [input, setInput] = useState('');
 	const [results, setResults] = useState<Results>({ status: 'idle' });
+	const { user } = useAuth();
+	/** Recette dont on choisit les collections (connecté seulement) */
+	const [pickerRecipeId, setPickerRecipeId] = useState<string | null>(null);
 
 	// Frigo de la dernière visite (lu après le rendu : le serveur ne connaît pas l'appareil)
 	useEffect(() => {
@@ -207,12 +214,22 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 											)}
 										</p>
 									</div>
+									{user && (
+										<button type="button" className="fridge-collect" onClick={() => setPickerRecipeId(s.recetteId)}>
+											<span className="pi pi-bookmark" aria-hidden="true"></span>
+											Ajouter à une collection
+										</button>
+									)}
 								</div>
 							))}
 						</div>
 					</>
 				)}
 			</section>
+
+			{user && pickerRecipeId && (
+				<CollectionPicker userId={user.uid} recipeId={pickerRecipeId} onClose={() => setPickerRecipeId(null)} />
+			)}
 		</div>
 	);
 }

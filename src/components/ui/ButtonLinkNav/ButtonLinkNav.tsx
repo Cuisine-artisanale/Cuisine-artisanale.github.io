@@ -15,6 +15,7 @@ const ButtonLinkNav: React.FC<ButtonLinkNavProps> = ({ onClick, isMobile = false
 	const navItems = [
 	{ path: '/', label: 'Accueil', icon: 'pi pi-home' },
 	{ path: '/recettes', label: 'Recettes', icon: 'pi pi-book' },
+	{ path: '/frigo', label: 'Mon frigo', icon: 'pi pi-box' },
 	{ path: '/regions', label: 'Régions', icon: 'pi pi-map-marker' },
 	{ path: '/map', label: 'Carte', icon: 'pi pi-map' },
 	{ path: '/about', label: 'À propos', icon: 'pi pi-info-circle' }

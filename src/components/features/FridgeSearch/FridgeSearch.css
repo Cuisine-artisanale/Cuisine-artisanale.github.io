@@ -226,6 +226,33 @@
 	font-weight: 600;
 }
 
+/* Ajout à une collection (connecté) : discret, sans le fond foncé du survol global des boutons */
+.fridge-collect {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.9rem;
+	cursor: pointer;
+	user-select: none;
+}
+
+.fridge-collect:hover {
+	border-color: var(--primary-color);
+	background: var(--surface-hover) !important;
+	color: var(--text-color);
+}
+
+.fridge-collect .pi {
+	color: var(--primary-color);
+}
+
 @media screen and (max-width: 768px) {
 	.fridge-grid {
 		grid-template-columns: 1fr;

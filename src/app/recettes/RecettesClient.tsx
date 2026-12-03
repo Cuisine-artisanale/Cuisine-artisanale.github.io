@@ -8,6 +8,7 @@ import Recette from '@/components/features/Recette/Recette';
 import AddRecette from '@/components/features/AddRecette/AddRecette';
 import { loadFirestore } from '@/lib/config/firestore-lazy';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import type { RecipeCardData, RecipesPage } from '@/lib/server/listings';
 import { SHUFFLE_SEED_COOKIE } from '@/lib/utils/weighted-shuffle';
 
@@ -291,6 +292,13 @@ export default function RecettesClient({ initialPage, newRecipes = [], seed }: R
 		<div className="Recettes">
 			<section className='filter_section'>
 				<Filtre />
+				<Link href="/frigo" className="recettes-fridge-link">
+					<span className="pi pi-box" aria-hidden="true"></span>
+					<span>
+						<strong>Que cuisiner avec mon frigo ?</strong>
+						Indiquez ce que vous avez, on trouve les recettes.
+					</span>
+				</Link>
 				<AddRecette />
 			</section>
 			<section className='recettes_section'>

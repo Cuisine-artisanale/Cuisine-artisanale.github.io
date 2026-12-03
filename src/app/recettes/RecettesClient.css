@@ -191,3 +191,38 @@
 	text-align: center;
 	color: var(--text-color-secondary);
 }
+
+/* Raccourci vers la page « Que cuisiner avec mon frigo ? » */
+.recettes-fridge-link {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	margin-top: 1rem;
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	color: var(--text-color-secondary);
+	font-size: 0.9rem;
+	line-height: 1.4;
+	text-decoration: none;
+	transition: border-color 0.15s ease;
+}
+
+.recettes-fridge-link:hover,
+.recettes-fridge-link:focus-visible {
+	border-color: var(--primary-color);
+}
+
+.recettes-fridge-link strong {
+	display: block;
+	margin-bottom: 0.15rem;
+	color: var(--text-color);
+	font-size: 1rem;
+}
+
+.recettes-fridge-link .pi {
+	margin-top: 0.15rem;
+	font-size: 1.2rem;
+	color: var(--primary-color);
+}
