@@ -152,6 +152,7 @@
 
 .collection-detail-tools {
 	display: flex;
+	gap: 0.5rem;
 }
 
 .collection-ingredients {
@@ -318,4 +319,98 @@
 .collection-portions-value.is-changed {
 	color: var(--primary-color);
 	font-weight: 600;
+}
+
+.collection-week {
+	margin-bottom: 2rem;
+	padding: 1.25rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+}
+
+.collection-week h3 {
+	margin: 0 0 0.75rem;
+	color: var(--text-color);
+}
+
+.collection-week-hint {
+	margin: 0.75rem 0 0;
+	color: var(--text-color-secondary);
+}
+
+.collection-week h3 + .collection-week-hint {
+	margin-top: 0;
+}
+
+.collection-week-days {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: 0.5rem;
+}
+
+.collection-week-days > li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.6rem 0.75rem;
+	border-radius: var(--border-radius);
+	background: var(--surface-ground);
+}
+
+.collection-week-days > li.is-empty {
+	opacity: 0.6;
+}
+
+.collection-week-day {
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.collection-week-none {
+	color: var(--text-color-secondary);
+}
+
+.collection-week-days ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.collection-week-days ul a {
+	color: var(--primary-color);
+	text-decoration: none;
+	font-weight: 500;
+}
+
+.collection-week-days ul a:hover {
+	text-decoration: underline;
+}
+
+.collection-week-portions {
+	display: block;
+	font-size: 0.8rem;
+	color: var(--text-color-secondary);
+}
+
+.collection-day {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--text-color-secondary);
+}
+
+.collection-day select {
+	padding: 0.35rem 0.5rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	color: var(--text-color);
+	font: inherit;
 }

@@ -18,9 +18,11 @@ import {
 	getCollection,
 	isTodoCollection,
 	renameCollection,
+	setRecipeDay,
 	setRecipeInCollection,
 	setRecipePortions
 } from '@/lib/services/collections.service';
+import { getRecipeUrl } from '@/lib/utils/recipe-url';
 import { addIngredientsToShoppingList } from '@/lib/services/shopping.service';
 import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
@@ -33,7 +35,7 @@ import {
 	portionsOf,
 	stepPortions
 } from '@/lib/utils/portions';
-import { COLLECTION_MAX_RECIPES, COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
+import { COLLECTION_MAX_RECIPES, COLLECTION_NAME_MAX, WEEK_DAYS, type RecipeCollection } from '@/types/collection.types';
 import type { Recipe } from '@/types';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import '../collections.css';
@@ -221,6 +223,23 @@ export default function CollectionDetailPage() {
 		savePortions({ [recipe.id]: value === (baseServingsOf(recipe) ?? 1) ? null : value });
 	};
 
+	/** Change le jour prévu (affiché tout de suite, annulé si l'écriture échoue) */
+	const handleChangeDay = async (recipeId: string, day: number | null) => {
+		if (!uid) return;
+		const previous = collection.plan || {};
+		const next = { ...previous };
+		if (day === null) delete next[recipeId];
+		else next[recipeId] = day;
+		updateCollection({ plan: next });
+		try {
+			await setRecipeDay(uid, collection.id, recipeId, day);
+		} catch (error) {
+			console.error('Jour non enregistré :', error);
+			updateCollection({ plan: previous });
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'enregistrer le jour prévu' });
+		}
+	};
+
 	const handleApplyHousehold = () => {
 		const changes: Record<string, number | null> = {};
 		for (const recipe of state.recipes) {
@@ -287,6 +306,11 @@ export default function CollectionDetailPage() {
 
 	const hasIngredients = state.recipes.some((r) => r.recipeParts?.some((p) => p.ingredients.length > 0));
 	const withServings = state.recipes.filter((r) => baseServingsOf(r)).length;
+	const dayOf = (recipeId: string): number | null => {
+		const day = collection.plan?.[recipeId];
+		return typeof day === 'number' && day >= 0 && day < WEEK_DAYS.length ? day : null;
+	};
+	const unplanned = state.recipes.filter((r) => dayOf(r.id) === null);
 
 	return (
 		<RequireEmailVerification>
@@ -347,6 +371,47 @@ export default function CollectionDetailPage() {
 					</div>
 				) : (
 					<>
+						<section className="collection-week" aria-labelledby="collection-week-title">
+							<h3 id="collection-week-title">Ma semaine</h3>
+							{unplanned.length === state.recipes.length ? (
+								<p className="collection-week-hint">
+									Choisissez un jour sous chaque recette pour organiser vos repas de la semaine.
+								</p>
+							) : (
+								<ol className="collection-week-days">
+									{WEEK_DAYS.map((day, i) => {
+										const ofDay = state.recipes.filter((r) => dayOf(r.id) === i);
+										return (
+											<li key={day} className={ofDay.length === 0 ? 'is-empty' : undefined}>
+												<span className="collection-week-day">{day}</span>
+												{ofDay.length === 0 ? (
+													<span className="collection-week-none">—</span>
+												) : (
+													<ul>
+														{ofDay.map((r) => (
+															<li key={r.id}>
+																<Link href={getRecipeUrl(r)}>{r.title}</Link>
+																{portionsFactor(r, collection.portions?.[r.id]) !== 1 && (
+																	<span className="collection-week-portions">
+																		{portionsLabel(r, portionsOf(r, collection.portions?.[r.id]))}
+																	</span>
+																)}
+															</li>
+														))}
+													</ul>
+												)}
+											</li>
+										);
+									})}
+								</ol>
+							)}
+							{unplanned.length > 0 && unplanned.length < state.recipes.length && (
+								<p className="collection-week-hint">
+									Pas encore prévu : {unplanned.map((r) => r.title).join(', ')}
+								</p>
+							)}
+						</section>
+
 						{overview && hasIngredients && (
 							<section className="collection-ingredients" aria-labelledby="collection-ingredients-title">
 								<div className="collection-ingredients-head">
@@ -460,6 +525,19 @@ export default function CollectionDetailPage() {
 											/>
 										</div>
 									)}
+									<label className="collection-day">
+										<i className="pi pi-calendar" aria-hidden="true"></i>
+										<span className="sr-only">Jour prévu pour {recipe.title}</span>
+										<select
+											value={dayOf(recipe.id) ?? ''}
+											onChange={(e) => handleChangeDay(recipe.id, e.target.value === '' ? null : Number(e.target.value))}
+										>
+											<option value="">Pas encore prévu</option>
+											{WEEK_DAYS.map((day, i) => (
+												<option key={day} value={i}>{day}</option>
+											))}
+										</select>
+									</label>
 									<Button
 										label="Retirer de la collection"
 										icon="pi pi-times"

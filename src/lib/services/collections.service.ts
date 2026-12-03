@@ -98,8 +98,8 @@ export const setRecipeInCollection = async (
 	}
 	await updateDoc(ref, {
 		recipeIds: inside ? arrayUnion(recipeId) : arrayRemove(recipeId),
-		// Une recette retirée perd aussi ses portions choisies
-		...(inside ? {} : { [`portions.${recipeId}`]: deleteField() }),
+		// Une recette retirée perd aussi ses portions et son jour prévus
+		...(inside ? {} : { [`portions.${recipeId}`]: deleteField(), [`plan.${recipeId}`]: deleteField() }),
 		updatedAt: serverTimestamp()
 	});
 };
@@ -118,6 +118,19 @@ export const setRecipePortions = async (
 		changes[`portions.${recipeId}`] = value === null ? deleteField() : value;
 	}
 	await updateDoc(doc(collectionsRef(userId), collectionId), changes);
+};
+
+/** Prévoit une recette de la collection pour un jour (indice dans WEEK_DAYS), ou la retire du planning (null) */
+export const setRecipeDay = async (
+	userId: string,
+	collectionId: string,
+	recipeId: string,
+	day: number | null
+): Promise<void> => {
+	await updateDoc(doc(collectionsRef(userId), collectionId), {
+		[`plan.${recipeId}`]: day === null ? deleteField() : day,
+		updatedAt: serverTimestamp()
+	});
 };
 
 /** La recette est-elle dans la collection ? (false si la collection n'existe pas) */
