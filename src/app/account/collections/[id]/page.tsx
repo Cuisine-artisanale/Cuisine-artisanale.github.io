@@ -456,24 +456,26 @@ export default function CollectionDetailPage() {
 								<span className="collection-household-label">
 									<i className="pi pi-users" aria-hidden="true"></i> Pour combien de personnes ?
 								</span>
-								<div className="collection-portions">
-									<Button
-										icon="pi pi-minus"
-										rounded
-										text
+								<div className="collection-control">
+									<button
+										type="button"
+										className="collection-step"
 										aria-label="Une personne de moins"
 										onClick={() => setHousehold((n) => Math.max(1, n - 1))}
 										disabled={household <= 1}
-									/>
+									>
+										<span className="pi pi-minus" aria-hidden="true"></span>
+									</button>
 									<strong aria-live="polite">{household} personne{household > 1 ? 's' : ''}</strong>
-									<Button
-										icon="pi pi-plus"
-										rounded
-										text
+									<button
+										type="button"
+										className="collection-step"
 										aria-label="Une personne de plus"
 										onClick={() => setHousehold((n) => Math.min(MAX_SERVINGS, n + 1))}
 										disabled={household >= MAX_SERVINGS}
-									/>
+									>
+										<span className="pi pi-plus" aria-hidden="true"></span>
+									</button>
 								</div>
 								<Button
 									label={withServings > 1 ? 'Appliquer à toutes les recettes' : 'Appliquer à la recette'}
@@ -500,52 +502,52 @@ export default function CollectionDetailPage() {
 										url={recipe.url}
 										stats={getRecipeStats(recipe as unknown as Record<string, unknown>)}
 									/>
-									{recipe.recipeParts?.some((p) => p.ingredients.length > 0) && (
-										<div className="collection-portions" role="group" aria-label={`Portions pour ${recipe.title}`}>
-											<Button
-												icon="pi pi-minus"
-												rounded
-												text
-												size="small"
-												aria-label={isBase ? 'Une personne de moins' : 'Diminuer les quantités'}
-												onClick={() => handleChangePortions(recipe, -1)}
-												disabled={stepPortions(recipe, value, -1) === value}
-											/>
-											<span className={`collection-portions-value${changed ? ' is-changed' : ''}`} aria-live="polite">
-												{isBase ? 'Pour ' : 'Quantités '}{portionsLabel(recipe, value)}
-											</span>
-											<Button
-												icon="pi pi-plus"
-												rounded
-												text
-												size="small"
-												aria-label={isBase ? 'Une personne de plus' : 'Augmenter les quantités'}
-												onClick={() => handleChangePortions(recipe, 1)}
-												disabled={stepPortions(recipe, value, 1) === value}
-											/>
-										</div>
-									)}
-									<label className="collection-day">
-										<i className="pi pi-calendar" aria-hidden="true"></i>
-										<span className="sr-only">Jour prévu pour {recipe.title}</span>
-										<select
-											value={dayOf(recipe.id) ?? ''}
-											onChange={(e) => handleChangeDay(recipe.id, e.target.value === '' ? null : Number(e.target.value))}
-										>
-											<option value="">Pas encore prévu</option>
-											{WEEK_DAYS.map((day, i) => (
-												<option key={day} value={i}>{day}</option>
-											))}
-										</select>
-									</label>
-									<Button
-										label="Retirer de la collection"
-										icon="pi pi-times"
-										text
-										size="small"
-										severity="secondary"
-										onClick={() => handleRemoveRecipe(recipe.id)}
-									/>
+									<div className="collection-recipe-controls">
+										{recipe.recipeParts?.some((p) => p.ingredients.length > 0) && (
+											<div className="collection-control" role="group" aria-label={`Portions pour ${recipe.title}`}>
+												<i className="pi pi-users" aria-hidden="true"></i>
+												<button
+													type="button"
+													className="collection-step"
+													aria-label={isBase ? 'Une personne de moins' : 'Diminuer les quantités'}
+													onClick={() => handleChangePortions(recipe, -1)}
+													disabled={stepPortions(recipe, value, -1) === value}
+												>
+													<span className="pi pi-minus" aria-hidden="true"></span>
+												</button>
+												<span className={`collection-portions-value${changed ? ' is-changed' : ''}`} aria-live="polite">
+													{portionsLabel(recipe, value)}
+												</span>
+												<button
+													type="button"
+													className="collection-step"
+													aria-label={isBase ? 'Une personne de plus' : 'Augmenter les quantités'}
+													onClick={() => handleChangePortions(recipe, 1)}
+													disabled={stepPortions(recipe, value, 1) === value}
+												>
+													<span className="pi pi-plus" aria-hidden="true"></span>
+												</button>
+											</div>
+										)}
+										<label className="collection-control">
+											<i className="pi pi-calendar" aria-hidden="true"></i>
+											<span className="sr-only">Jour prévu pour {recipe.title}</span>
+											<select
+												className="collection-day-select"
+												value={dayOf(recipe.id) ?? ''}
+												onChange={(e) => handleChangeDay(recipe.id, e.target.value === '' ? null : Number(e.target.value))}
+											>
+												<option value="">Pas encore prévu</option>
+												{WEEK_DAYS.map((day, i) => (
+													<option key={day} value={i}>{day}</option>
+												))}
+											</select>
+										</label>
+										<button type="button" className="collection-remove" onClick={() => handleRemoveRecipe(recipe.id)}>
+											<span className="pi pi-times" aria-hidden="true"></span>
+											Retirer de la collection
+										</button>
+									</div>
 								</div>
 								);
 							})}
