@@ -68,9 +68,10 @@ service cloud.firestore {
     // Listes nommées de recettes publiques (ex. « Semaine du 7 décembre »), privées à leur propriétaire.
     match /users/{userId}/collections/{collectionId} {
       function isValidCollection(data) {
-        return data.keys().hasOnly(['name', 'recipeIds', 'createdAt', 'updatedAt'])
+        return data.keys().hasOnly(['name', 'recipeIds', 'portions', 'createdAt', 'updatedAt'])
           && data.name is string && data.name.size() > 0 && data.name.size() <= 60
-          && data.recipeIds is list && data.recipeIds.size() <= 50;
+          && data.recipeIds is list && data.recipeIds.size() <= 50
+          && (!('portions' in data) || (data.portions is map && data.portions.size() <= 50));
       }
 
       allow read, delete: if isSignedIn() && request.auth.uid == userId;

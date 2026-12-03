@@ -5,6 +5,7 @@ import {
 	arrayUnion,
 	collection,
 	deleteDoc,
+	deleteField,
 	doc,
 	getDoc,
 	getDocs,
@@ -12,7 +13,8 @@ import {
 	query,
 	serverTimestamp,
 	setDoc,
-	updateDoc
+	updateDoc,
+	type FieldValue
 } from 'firebase/firestore';
 import {
 	COLLECTION_NAME_MAX,
@@ -96,8 +98,26 @@ export const setRecipeInCollection = async (
 	}
 	await updateDoc(ref, {
 		recipeIds: inside ? arrayUnion(recipeId) : arrayRemove(recipeId),
+		// Une recette retirée perd aussi ses portions choisies
+		...(inside ? {} : { [`portions.${recipeId}`]: deleteField() }),
 		updatedAt: serverTimestamp()
 	});
+};
+
+/**
+ * Enregistre les portions choisies pour une ou plusieurs recettes de la collection
+ * (null : retour aux quantités d'origine de la recette).
+ */
+export const setRecipePortions = async (
+	userId: string,
+	collectionId: string,
+	portions: Record<string, number | null>
+): Promise<void> => {
+	const changes: Record<string, FieldValue | number> = { updatedAt: serverTimestamp() };
+	for (const [recipeId, value] of Object.entries(portions)) {
+		changes[`portions.${recipeId}`] = value === null ? deleteField() : value;
+	}
+	await updateDoc(doc(collectionsRef(userId), collectionId), changes);
 };
 
 /** La recette est-elle dans la collection ? (false si la collection n'existe pas) */

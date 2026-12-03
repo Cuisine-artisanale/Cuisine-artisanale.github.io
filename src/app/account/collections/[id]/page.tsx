@@ -18,12 +18,21 @@ import {
 	getCollection,
 	isTodoCollection,
 	renameCollection,
-	setRecipeInCollection
+	setRecipeInCollection,
+	setRecipePortions
 } from '@/lib/services/collections.service';
 import { addIngredientsToShoppingList } from '@/lib/services/shopping.service';
 import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
 import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
+import {
+	baseServingsOf,
+	MAX_SERVINGS,
+	portionsFactor,
+	portionsLabel,
+	portionsOf,
+	stepPortions
+} from '@/lib/utils/portions';
 import { COLLECTION_MAX_RECIPES, COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
 import type { Recipe } from '@/types';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
@@ -49,6 +58,8 @@ export default function CollectionDetailPage() {
 	const [addingToList, setAddingToList] = useState(false);
 	const [suggestions, setSuggestions] = useState<CollectionSuggestion[] | null>(null);
 	const [addingSuggestionId, setAddingSuggestionId] = useState<string | null>(null);
+	/** « Pour combien de personnes ? » : appliqué d'un coup aux recettes qui indiquent un nombre de personnes */
+	const [household, setHousehold] = useState(2);
 
 	useEffect(() => {
 		if (!uid || !collectionId) return;
@@ -77,7 +88,11 @@ export default function CollectionDetailPage() {
 	}, [uid, collectionId]);
 
 	const recipes = state.status === 'ready' ? state.recipes : null;
-	const overview = useMemo(() => (recipes ? getIngredientOverview(recipes, index) : null), [recipes, index]);
+	const portions = state.status === 'ready' ? state.collection.portions : undefined;
+	const overview = useMemo(
+		() => (recipes ? getIngredientOverview(recipes, index, (r) => portionsFactor(r, portions?.[r.id])) : null),
+		[recipes, index, portions]
+	);
 
 	// Suggestions recalculées à chaque ajout ou retrait de recette
 	const recipeIdsKey = recipes ? recipes.map((r) => r.id).join(',') : '';
@@ -181,6 +196,40 @@ export default function CollectionDetailPage() {
 		}
 	};
 
+	/** Enregistre de nouvelles portions (affichées tout de suite, annulées si l'écriture échoue) */
+	const savePortions = async (changes: Record<string, number | null>) => {
+		if (!uid) return;
+		const previous = collection.portions || {};
+		const next = { ...previous };
+		for (const [recipeId, value] of Object.entries(changes)) {
+			if (value === null) delete next[recipeId];
+			else next[recipeId] = value;
+		}
+		updateCollection({ portions: next });
+		try {
+			await setRecipePortions(uid, collection.id, changes);
+		} catch (error) {
+			console.error('Portions non enregistrées :', error);
+			updateCollection({ portions: previous });
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'enregistrer les portions' });
+		}
+	};
+
+	const handleChangePortions = (recipe: Recipe, delta: number) => {
+		const value = stepPortions(recipe, portionsOf(recipe, collection.portions?.[recipe.id]), delta);
+		// Retour aux quantités d'origine : rien à stocker
+		savePortions({ [recipe.id]: value === (baseServingsOf(recipe) ?? 1) ? null : value });
+	};
+
+	const handleApplyHousehold = () => {
+		const changes: Record<string, number | null> = {};
+		for (const recipe of state.recipes) {
+			const base = baseServingsOf(recipe);
+			if (base) changes[recipe.id] = household === base ? null : household;
+		}
+		if (Object.keys(changes).length > 0) savePortions(changes);
+	};
+
 	const handleAddSuggestion = async (recipeId: string) => {
 		if (!uid) return;
 		if (collection.recipeIds.length >= COLLECTION_MAX_RECIPES) {
@@ -213,7 +262,12 @@ export default function CollectionDetailPage() {
 		try {
 			// Une recette après l'autre : chaque ajout relit la liste pour additionner les quantités communes
 			for (const recipe of state.recipes) {
-				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients);
+				// Quantités ajustées aux portions choisies (comme depuis la fiche recette)
+				const factor = portionsFactor(recipe, collection.portions?.[recipe.id]);
+				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients).map((ing) => {
+					const a = formatAmount(ing.quantity, index, { unit: ing.unit, unitId: ing.unitId, factor });
+					return { ...ing, quantity: a.quantity, unit: a.unit, ...(a.unitId ? { unitId: a.unitId } : {}) };
+				});
 				if (ingredients.length > 0) {
 					await addIngredientsToShoppingList(uid, ingredients, recipe.id, recipe.title);
 				}
@@ -232,6 +286,7 @@ export default function CollectionDetailPage() {
 	};
 
 	const hasIngredients = state.recipes.some((r) => r.recipeParts?.some((p) => p.ingredients.length > 0));
+	const withServings = state.recipes.filter((r) => baseServingsOf(r)).length;
 
 	return (
 		<RequireEmailVerification>
@@ -331,8 +386,45 @@ export default function CollectionDetailPage() {
 							</section>
 						)}
 
+						{withServings > 0 && (
+							<div className="collection-household" role="group" aria-label="Nombre de personnes pour toutes les recettes">
+								<span className="collection-household-label">
+									<i className="pi pi-users" aria-hidden="true"></i> Pour combien de personnes ?
+								</span>
+								<div className="collection-portions">
+									<Button
+										icon="pi pi-minus"
+										rounded
+										text
+										aria-label="Une personne de moins"
+										onClick={() => setHousehold((n) => Math.max(1, n - 1))}
+										disabled={household <= 1}
+									/>
+									<strong aria-live="polite">{household} personne{household > 1 ? 's' : ''}</strong>
+									<Button
+										icon="pi pi-plus"
+										rounded
+										text
+										aria-label="Une personne de plus"
+										onClick={() => setHousehold((n) => Math.min(MAX_SERVINGS, n + 1))}
+										disabled={household >= MAX_SERVINGS}
+									/>
+								</div>
+								<Button
+									label={withServings > 1 ? 'Appliquer à toutes les recettes' : 'Appliquer à la recette'}
+									size="small"
+									outlined
+									onClick={handleApplyHousehold}
+								/>
+							</div>
+						)}
+
 						<div className="recipes-grid">
-							{state.recipes.map((recipe) => (
+							{state.recipes.map((recipe) => {
+								const value = portionsOf(recipe, collection.portions?.[recipe.id]);
+								const isBase = baseServingsOf(recipe) !== null;
+								const changed = portionsFactor(recipe, collection.portions?.[recipe.id]) !== 1;
+								return (
 								<div key={recipe.id} className="recipe-card-wrapper">
 									<Recette
 										recetteId={recipe.id}
@@ -343,6 +435,31 @@ export default function CollectionDetailPage() {
 										url={recipe.url}
 										stats={getRecipeStats(recipe as unknown as Record<string, unknown>)}
 									/>
+									{recipe.recipeParts?.some((p) => p.ingredients.length > 0) && (
+										<div className="collection-portions" role="group" aria-label={`Portions pour ${recipe.title}`}>
+											<Button
+												icon="pi pi-minus"
+												rounded
+												text
+												size="small"
+												aria-label={isBase ? 'Une personne de moins' : 'Diminuer les quantités'}
+												onClick={() => handleChangePortions(recipe, -1)}
+												disabled={stepPortions(recipe, value, -1) === value}
+											/>
+											<span className={`collection-portions-value${changed ? ' is-changed' : ''}`} aria-live="polite">
+												{isBase ? 'Pour ' : 'Quantités '}{portionsLabel(recipe, value)}
+											</span>
+											<Button
+												icon="pi pi-plus"
+												rounded
+												text
+												size="small"
+												aria-label={isBase ? 'Une personne de plus' : 'Augmenter les quantités'}
+												onClick={() => handleChangePortions(recipe, 1)}
+												disabled={stepPortions(recipe, value, 1) === value}
+											/>
+										</div>
+									)}
 									<Button
 										label="Retirer de la collection"
 										icon="pi pi-times"
@@ -352,7 +469,8 @@ export default function CollectionDetailPage() {
 										onClick={() => handleRemoveRecipe(recipe.id)}
 									/>
 								</div>
-							))}
+								);
+							})}
 						</div>
 
 						{suggestions && suggestions.length > 0 && (

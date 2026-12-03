@@ -26,6 +26,11 @@ export interface RecipeCollection {
 	name: string;
 	/** Recettes publiques (collection "recipes"), dans l'ordre d'ajout */
 	recipeIds: string[];
+	/**
+	 * Portions choisies par recette : nombre de personnes si la recette en indique un,
+	 * sinon multiplicateur des quantités (comme sur la fiche). Absente : quantités d'origine.
+	 */
+	portions?: Record<string, number>;
 	createdAt: FirestoreDate;
 	updatedAt: FirestoreDate;
 }

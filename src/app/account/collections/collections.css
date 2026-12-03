@@ -281,3 +281,41 @@
 	margin: 1.5rem 0 0;
 	color: var(--text-color-secondary);
 }
+
+.collection-household {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1.5rem;
+	padding: 0.75rem 1rem;
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	box-shadow: inset 0 0 0 1px var(--surface-border);
+}
+
+.collection-household-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--text-color-secondary);
+	font-weight: 500;
+}
+
+.collection-portions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.collection-portions strong,
+.collection-portions-value {
+	min-width: 6.5rem;
+	text-align: center;
+	color: var(--text-color);
+}
+
+.collection-portions-value.is-changed {
+	color: var(--primary-color);
+	font-weight: 600;
+}
