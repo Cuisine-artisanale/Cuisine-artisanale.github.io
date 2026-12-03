@@ -63,6 +63,19 @@ export const getOrCreateShoppingList = async (userId: string): Promise<ShoppingL
 };
 
 /**
+ * Recettes dont des articles sont encore à acheter (non cochés) sur la liste de course :
+ * leurs ingrédients y ont déjà été ajoutés.
+ */
+export const getRecipeIdsOnShoppingList = async (userId: string): Promise<Set<string>> => {
+	const shoppingList = await getOrCreateShoppingList(userId);
+	return new Set(
+		(shoppingList.items || [])
+			.filter((item) => !item.checked && item.recipeId)
+			.map((item) => item.recipeId as string)
+	);
+};
+
+/**
  * Ajoute des ingrédients à la liste de course
  */
 export const addIngredientsToShoppingList = async (

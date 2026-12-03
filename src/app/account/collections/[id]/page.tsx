@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { Dialog } from 'primereact/dialog';
 import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
 import { db } from '@/lib/config/firebase';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
@@ -23,7 +24,7 @@ import {
 	setRecipePortions
 } from '@/lib/services/collections.service';
 import { getRecipeUrl } from '@/lib/utils/recipe-url';
-import { addIngredientsToShoppingList } from '@/lib/services/shopping.service';
+import { addIngredientsToShoppingList, getRecipeIdsOnShoppingList } from '@/lib/services/shopping.service';
 import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
 import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
@@ -58,6 +59,8 @@ export default function CollectionDetailPage() {
 	const [state, setState] = useState<State>({ status: 'loading' });
 	const [editingName, setEditingName] = useState<string | null>(null);
 	const [addingToList, setAddingToList] = useState(false);
+	/** Choix à faire quand des recettes de la collection sont déjà sur la liste de course */
+	const [pendingAdd, setPendingAdd] = useState<{ already: Recipe[]; missing: Recipe[] } | null>(null);
 	const [suggestions, setSuggestions] = useState<CollectionSuggestion[] | null>(null);
 	const [addingSuggestionId, setAddingSuggestionId] = useState<string | null>(null);
 	/** « Pour combien de personnes ? » : appliqué d'un coup aux recettes qui indiquent un nombre de personnes */
@@ -275,12 +278,13 @@ export default function CollectionDetailPage() {
 		}
 	};
 
-	const handleAddAllToShoppingList = async () => {
-		if (!uid) return;
+	/** Ajoute à la liste de course les ingrédients des recettes données */
+	const addRecipesToShoppingList = async (toAdd: Recipe[]) => {
+		if (!uid || toAdd.length === 0) return;
 		setAddingToList(true);
 		try {
 			// Une recette après l'autre : chaque ajout relit la liste pour additionner les quantités communes
-			for (const recipe of state.recipes) {
+			for (const recipe of toAdd) {
 				// Quantités ajustées aux portions choisies (comme depuis la fiche recette)
 				const factor = portionsFactor(recipe, collection.portions?.[recipe.id]);
 				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients).map((ing) => {
@@ -294,13 +298,42 @@ export default function CollectionDetailPage() {
 			showToast({
 				severity: 'success',
 				summary: 'Liste de course',
-				detail: 'Les ingrédients de la collection ont été ajoutés'
+				detail: toAdd.length === 1
+					? `Les ingrédients de « ${toAdd[0].title} » ont été ajoutés`
+					: `Les ingrédients de ${toAdd.length} recettes ont été ajoutés`
 			});
 		} catch (error) {
 			console.error('Ingrédients non ajoutés :', error);
 			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter les ingrédients à la liste de course' });
 		} finally {
 			setAddingToList(false);
+		}
+	};
+
+	/**
+	 * « Tout ajouter » : si des recettes ont encore des articles non cochés sur la liste,
+	 * les ajouter une 2e fois doublerait leurs quantités. On demande alors quoi faire.
+	 */
+	const handleAddAllToShoppingList = async () => {
+		if (!uid) return;
+		const withIngredients = state.recipes.filter((r) => r.recipeParts?.some((p) => p.ingredients.length > 0));
+		setAddingToList(true);
+		let onList: Set<string>;
+		try {
+			onList = await getRecipeIdsOnShoppingList(uid);
+		} catch (error) {
+			console.error('Liste de course indisponible :', error);
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible de lire la liste de course' });
+			setAddingToList(false);
+			return;
+		}
+		setAddingToList(false);
+
+		const already = withIngredients.filter((r) => onList.has(r.id));
+		if (already.length === 0) {
+			await addRecipesToShoppingList(withIngredients);
+		} else {
+			setPendingAdd({ already, missing: withIngredients.filter((r) => !onList.has(r.id)) });
 		}
 	};
 
@@ -316,6 +349,58 @@ export default function CollectionDetailPage() {
 		<RequireEmailVerification>
 			<div className="collections-page">
 				<ConfirmDialog />
+				<Dialog
+					header="Déjà sur votre liste de course"
+					visible={pendingAdd !== null}
+					onHide={() => setPendingAdd(null)}
+					style={{ width: '32rem' }}
+					breakpoints={{ '640px': '95vw' }}
+					dismissableMask
+					footer={pendingAdd && (
+						<div className="collection-add-choices">
+							<Button label="Annuler" text onClick={() => setPendingAdd(null)} />
+							<Button
+								label="Tout ajouter quand même"
+								outlined
+								onClick={() => {
+									const { already, missing } = pendingAdd;
+									setPendingAdd(null);
+									// Ordre de la collection conservé
+									const ids = new Set([...already, ...missing].map((r) => r.id));
+									addRecipesToShoppingList(state.status === 'ready' ? state.recipes.filter((r) => ids.has(r.id)) : []);
+								}}
+							/>
+							{pendingAdd.missing.length > 0 && (
+								<Button
+									label={pendingAdd.missing.length === 1 ? 'Ajouter la recette manquante' : `Ajouter les ${pendingAdd.missing.length} recettes manquantes`}
+									autoFocus
+									onClick={() => {
+										const { missing } = pendingAdd;
+										setPendingAdd(null);
+										addRecipesToShoppingList(missing);
+									}}
+								/>
+							)}
+						</div>
+					)}
+				>
+					{pendingAdd && (
+						<>
+							<p className="collection-add-intro">
+								{pendingAdd.already.length === 1 ? 'Les ingrédients de cette recette sont' : 'Les ingrédients de ces recettes sont'} encore
+								sur votre liste (articles non cochés). Les ajouter à nouveau doublerait leurs quantités.
+							</p>
+							<ul className="collection-add-list">
+								{pendingAdd.already.map((r) => <li key={r.id}>{r.title}</li>)}
+							</ul>
+							{pendingAdd.missing.length > 0 && (
+								<p className="collection-add-intro">
+									Pas encore sur la liste : {pendingAdd.missing.map((r) => r.title).join(', ')}.
+								</p>
+							)}
+						</>
+					)}
+				</Dialog>
 				<Link href="/account/collections" className="collections-back">
 					<i className="pi pi-arrow-left" aria-hidden="true"></i> Mes collections
 				</Link>

@@ -508,3 +508,28 @@
 	font-size: 0.8rem;
 	color: var(--text-color-secondary);
 }
+
+/* Fenêtre « Déjà sur votre liste de course » */
+.collection-add-intro {
+	margin: 0 0 0.75rem;
+	color: var(--text-color);
+	line-height: 1.5;
+}
+
+.collection-add-list {
+	margin: 0 0 0.75rem;
+	padding-left: 1.25rem;
+	color: var(--text-color);
+	font-weight: 600;
+}
+
+.collection-add-choices {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}
+
+.collection-add-choices .p-button {
+	margin: 0;
+}
