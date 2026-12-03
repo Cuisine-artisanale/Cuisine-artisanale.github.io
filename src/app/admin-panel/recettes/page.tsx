@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import './recettes-admin.css';
 import { db } from '@/lib/config/firebase';
@@ -7,10 +7,12 @@ import { revalidateRecipe } from '@/lib/utils/revalidate-recipe';
 import { notifyRecipeApproved } from '@/lib/utils/notify-recipe-approved';
 import { collection, onSnapshot, orderBy, query, deleteDoc, doc, getDoc, addDoc, updateDoc, limit } from 'firebase/firestore';
 import { toastMessages } from '@/lib/utils/toast';
+import { formatAmount } from '@/lib/utils/units';
 import { syncRecipeIngredientsWithCatalog } from '@/lib/services/ingredient-catalog.service';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
+import { useUnits } from '@/hooks/useUnits';
 import type { RecipePart } from '@/types';
 
 interface RecetteInterface {
@@ -18,121 +20,106 @@ interface RecetteInterface {
 	title: string;
 	type: string;
 	createdBy: string;
-	createdAt: Date;
-	status?: 'pending' | 'approved' | 'rejected';
+	createdAt?: Date;
 	preparationTime?: number;
 	cookingTime?: number;
 	servings?: number;
 	difficulty?: 'easy' | 'medium' | 'hard';
-	images?: string[];
+	images: string[];
 	recipeParts?: RecipePart[];
 }
 
+type SortValue = 'createdAt:desc' | 'createdAt:asc' | 'title:asc' | 'title:desc';
+
+const SORT_OPTIONS: { label: string; value: SortValue }[] = [
+	{ label: 'Plus récentes', value: 'createdAt:desc' },
+	{ label: 'Plus anciennes', value: 'createdAt:asc' },
+	{ label: 'Titre A-Z', value: 'title:asc' },
+	{ label: 'Titre Z-A', value: 'title:desc' },
+];
+
+const DIFFICULTY_LABELS = { easy: 'Facile', medium: 'Moyen', hard: 'Difficile' };
+
+function formatTime(minutes?: number) {
+	if (!minutes) return null;
+	const hours = Math.floor(minutes / 60);
+	const mins = minutes % 60;
+	return [hours > 0 ? `${hours} h` : '', mins > 0 ? `${mins} min` : ''].filter(Boolean).join(' ');
+}
+
+function formatDate(date?: Date) {
+	return date ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+}
+
+/**
+ * Modération des recettes proposées (collection recipesRequest).
+ * Liste compacte à gauche, recette sélectionnée à droite : chaque zone défile seule,
+ * les boutons d'action restent toujours au même endroit quelle que soit la longueur de la recette.
+ */
 export default function RecettesAdminPage() {
 	const [recettes, setRecettes] = useState<RecetteInterface[]>([]);
-	const [displayedRecettes, setDisplayedRecettes] = useState<RecetteInterface[]>([]);
-	const [loading, setLoading] = useState<boolean>(true);
-	const [globalFilter, setGlobalFilter] = useState<string>('');
-	const [sortField, setSortField] = useState<string>('createdAt');
-	const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-	const [first, setFirst] = useState(0);
-	const [rows] = useState(6);
+	const [loading, setLoading] = useState(true);
+	const [search, setSearch] = useState('');
+	const [sort, setSort] = useState<SortValue>('createdAt:desc');
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	// Sur téléphone, la liste et le détail s'affichent l'un après l'autre
+	const [mobileDetail, setMobileDetail] = useState(false);
+	const [busy, setBusy] = useState(false);
 	const { showToast } = useToast();
+	const { index: unitIndex } = useUnits();
 	const { confirm, visible, dialogState, handleAccept, handleReject } = useConfirmDialog();
 
-	const sortOptions = [
-		{ label: 'Plus récent', value: 'createdAt:desc' },
-		{ label: 'Plus ancien', value: 'createdAt:asc' },
-		{ label: 'Titre A-Z', value: 'title:asc' },
-		{ label: 'Titre Z-A', value: 'title:desc' }
-	];
-
-	const handleFetchRecettes = () => {
-		try {
-			setLoading(true);
-			const recettesQuery = query(
-				collection(db, "recipesRequest"),
-				orderBy("createdAt", "desc"),
-				limit(100)
-			);
-
-			const unsubscribe = onSnapshot(recettesQuery, (querySnapshot) => {
-				const recettesData: RecetteInterface[] = querySnapshot.docs.map((doc) => {
-					const data = doc.data();
-					return {
-						...data,
-						recetteId: doc.id,
-						createdAt: data.createdAt?.toDate(),
-						images: data.images || [],
-						status: data.status || 'pending'
-					} as RecetteInterface;
-				});
-
-				recettesData.sort((a, b) => {
-					const aValue: any = sortField === 'createdAt' ? a.createdAt?.getTime() : a[sortField as keyof RecetteInterface];
-					const bValue: any = sortField === 'createdAt' ? b.createdAt?.getTime() : b[sortField as keyof RecetteInterface];
-
-					if (sortOrder === 'asc') {
-						return aValue > bValue ? 1 : -1;
-					} else {
-						return aValue < bValue ? 1 : -1;
-					}
-				});
-
-				setRecettes(recettesData);
-				setDisplayedRecettes(recettesData.slice(first, first + rows));
-				setLoading(false);
-			}, (error) => {
-				console.error("Error getting recettes:", error);
-				showToast({
-					severity: 'error',
-					summary: toastMessages.error.default,
-					detail: 'Impossible de charger les recettes'
-				});
-				setLoading(false);
-			});
-
-			return unsubscribe;
-		} catch (error) {
-			console.error("Error in handleFetchRecettes:", error);
-			setLoading(false);
-			return () => {};
-		}
-	};
-
 	useEffect(() => {
-		const unsubscribe = handleFetchRecettes();
-		return () => unsubscribe();
+		const recettesQuery = query(collection(db, 'recipesRequest'), orderBy('createdAt', 'desc'), limit(100));
+		return onSnapshot(recettesQuery, (snapshot) => {
+			setRecettes(snapshot.docs.map((snap) => {
+				const data = snap.data();
+				return {
+					...data,
+					recetteId: snap.id,
+					title: data.title || 'Sans titre',
+					type: data.type || '',
+					createdBy: data.createdBy || '',
+					createdAt: data.createdAt?.toDate(),
+					images: data.images || [],
+				} as RecetteInterface;
+			}));
+			setLoading(false);
+		}, (error) => {
+			console.error('Erreur de chargement des recettes à valider :', error);
+			showToast({ severity: 'error', summary: toastMessages.error.default, detail: 'Impossible de charger les recettes' });
+			setLoading(false);
+		});
+		// showToast change à chaque rendu du fournisseur : un seul abonnement suffit
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		const sorted = [...recettes].sort((a, b) => {
-			const aValue: any = sortField === 'createdAt' ? a.createdAt?.getTime() : a[sortField as keyof RecetteInterface];
-			const bValue: any = sortField === 'createdAt' ? b.createdAt?.getTime() : b[sortField as keyof RecetteInterface];
+	const visibleRecettes = useMemo(() => {
+		const term = search.trim().toLowerCase();
+		const [field, order] = sort.split(':');
+		const direction = order === 'asc' ? 1 : -1;
+		return recettes
+			.filter((recette) => !term || [recette.title, recette.type, recette.createdBy].some((value) => value.toLowerCase().includes(term)))
+			.sort((a, b) => direction * (field === 'title'
+				? a.title.localeCompare(b.title, 'fr')
+				: (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0)));
+	}, [recettes, search, sort]);
 
-			if (sortOrder === 'asc') {
-				return aValue > bValue ? 1 : -1;
-			} else {
-				return aValue < bValue ? 1 : -1;
-			}
-		});
-		setRecettes(sorted);
-	}, [sortField, sortOrder]);
+	// Après une validation ou un rejet, la recette suivante de la liste est sélectionnée
+	const selected = visibleRecettes.find((recette) => recette.recetteId === selectedId) ?? visibleRecettes[0] ?? null;
 
-	useEffect(() => {
-		setDisplayedRecettes(recettes.slice(first, first + rows));
-	}, [first, recettes]);
+	const select = (recetteId: string) => {
+		setSelectedId(recetteId);
+		setMobileDetail(true);
+	};
 
 	const handleAcceptRequest = async (recette: RecetteInterface) => {
+		setBusy(true);
 		try {
 			const recetteRef = doc(db, 'recipesRequest', recette.recetteId);
 			const recetteSnap = await getDoc(recetteRef);
 			if (!recetteSnap.exists()) {
-				showToast({
-					severity: 'error',
-					summary: toastMessages.error.default,
-					detail: 'Recette introuvable'
-				});
+				showToast({ severity: 'error', summary: toastMessages.error.default, detail: 'Recette introuvable' });
 				return;
 			}
 
@@ -152,7 +139,7 @@ export default function RecettesAdminPage() {
 				ratingCount: 0,
 				ratingAverage: null,
 				viewsCount: 0,
-				popularity: 0
+				popularity: 0,
 			});
 
 			const id = recipeRef.id;
@@ -161,6 +148,7 @@ export default function RecettesAdminPage() {
 			revalidateRecipe({ id, url: recetteData.url }, { lists: true });
 
 			await deleteDoc(recetteRef);
+			setMobileDetail(false);
 
 			const notification = await notifyRecipeApproved(id, editedByAdmin === true);
 			const details = [
@@ -173,108 +161,51 @@ export default function RecettesAdminPage() {
 			showToast({
 				severity: notification === 'failed' ? 'warn' : 'success',
 				summary: toastMessages.success.default,
-				detail: details.filter(Boolean).join(' ')
+				detail: details.filter(Boolean).join(' '),
 			});
 		} catch (error) {
-			console.error('Error accepting recipe:', error);
-			showToast({
-				severity: 'error',
-				summary: toastMessages.error.default,
-				detail: 'Erreur lors de l\'acceptation de la recette'
-			});
+			console.error('Erreur de publication de la recette :', error);
+			showToast({ severity: 'error', summary: toastMessages.error.default, detail: 'Erreur lors de l\'acceptation de la recette' });
+		} finally {
+			setBusy(false);
 		}
 	};
 
 	const handleRejectRequest = async (recetteId: string) => {
+		setBusy(true);
 		try {
 			await deleteDoc(doc(db, 'recipesRequest', recetteId));
-			showToast({
-				severity: 'info',
-				summary: toastMessages.info.default,
-				detail: 'La recette a été rejetée avec succès'
-			});
+			setMobileDetail(false);
+			showToast({ severity: 'info', summary: toastMessages.info.default, detail: 'La recette a été rejetée' });
 		} catch (error) {
-			console.error('Error rejecting recipe:', error);
-			showToast({
-				severity: 'error',
-				summary: toastMessages.error.default,
-				detail: 'Erreur lors du rejet de la recette'
-			});
+			console.error('Erreur de rejet de la recette :', error);
+			showToast({ severity: 'error', summary: toastMessages.error.default, detail: 'Erreur lors du rejet de la recette' });
+		} finally {
+			setBusy(false);
 		}
 	};
 
 	const confirmAccept = (recette: RecetteInterface) => {
 		confirm({
-			message: `Êtes-vous sûr de vouloir accepter et publier la recette "${recette.title}" ?`,
-			header: 'Confirmation de publication',
+			message: `Publier la recette « ${recette.title} » sur le site ?`,
+			header: 'Publier la recette',
 			icon: 'pi pi-check-circle',
-			acceptLabel: 'Oui',
-			rejectLabel: 'Non',
-			onAccept: () => handleAcceptRequest(recette)
+			acceptLabel: 'Publier',
+			rejectLabel: 'Annuler',
+			onAccept: () => handleAcceptRequest(recette),
 		});
 	};
 
 	const confirmReject = (recette: RecetteInterface) => {
 		confirm({
-			message: `Êtes-vous sûr de vouloir rejeter la recette "${recette.title}" ?`,
-			header: 'Confirmation de rejet',
+			message: `Rejeter et supprimer la recette « ${recette.title} » ? Cette action est définitive.`,
+			header: 'Rejeter la recette',
 			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: 'Oui',
-			rejectLabel: 'Non',
-			onAccept: () => handleRejectRequest(recette.recetteId)
+			acceptLabel: 'Rejeter',
+			rejectLabel: 'Annuler',
+			onAccept: () => handleRejectRequest(recette.recetteId),
 		});
 	};
-
-	const confirmDelete = (recetteId: string, title: string) => {
-		confirm({
-			message: `Êtes-vous sûr de vouloir supprimer la recette "${title}" ?`,
-			header: 'Confirmation de suppression',
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: 'Oui',
-			rejectLabel: 'Non',
-			onAccept: () => handleDelete(recetteId)
-		});
-	};
-
-	const handleDelete = async (recetteId: string) => {
-		try {
-			await deleteDoc(doc(db, 'recipesRequest', recetteId));
-			showToast({
-				severity: 'success',
-				summary: toastMessages.success.default,
-				detail: toastMessages.success.delete
-			});
-		} catch (error) {
-			console.error('Erreur de suppression:', error);
-			showToast({
-				severity: 'error',
-				summary: toastMessages.error.default,
-				detail: toastMessages.error.delete
-			});
-		}
-	};
-
-	const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-		const [field, order] = e.target.value.split(':');
-		setSortField(field);
-		setSortOrder(order as 'asc' | 'desc');
-	};
-
-	const formatTime = (minutes?: number) => {
-		if (!minutes) return 'Non spécifié';
-		const hours = Math.floor(minutes / 60);
-		const mins = minutes % 60;
-		return `${hours > 0 ? `${hours}h ` : ''}${mins > 0 ? `${mins}min` : ''}`;
-	};
-
-	const handlePageChange = (newFirst: number) => {
-		setFirst(newFirst);
-	};
-
-	const totalPages = Math.ceil(recettes.length / rows);
-	const currentPage = Math.floor(first / rows) + 1;
-	const startRecord = first + 1;
-	const endRecord = Math.min(first + rows, recettes.length);
 
 	if (loading) {
 		return (
@@ -284,20 +215,6 @@ export default function RecettesAdminPage() {
 			</div>
 		);
 	}
-
-	const filteredRecettes = recettes.filter(recette =>
-		recette.title.toLowerCase().includes(globalFilter.toLowerCase()) ||
-		recette.type.toLowerCase().includes(globalFilter.toLowerCase()) ||
-		recette.createdBy.toLowerCase().includes(globalFilter.toLowerCase())
-	);
-
-	const paginatedRecettes = filteredRecettes.slice(first, first + rows);
-
-	const statusColors = {
-		pending: 'var(--yellow-500)',
-		approved: 'var(--green-500)',
-		rejected: 'var(--red-500)'
-	};
 
 	return (
 		<div className="recipes-admin">
@@ -315,215 +232,140 @@ export default function RecettesAdminPage() {
 			)}
 
 			<div className="recipes-header">
-				<h1>Recettes à valider</h1>
+				<h1>
+					Recettes à valider <span className="review-count">{recettes.length}</span>
+				</h1>
 				<div className="recipes-header-actions">
 					<div className="input-icon-left">
 						<i className="pi pi-search" />
 						<input
-							type="text"
-							value={globalFilter}
-							onChange={(e) => setGlobalFilter(e.target.value)}
-							placeholder="Rechercher..."
+							type="search"
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+							placeholder="Titre, type, auteur…"
+							aria-label="Rechercher une recette"
 							className="search-input"
 						/>
 					</div>
-					<select
-						value={`${sortField}:${sortOrder}`}
-						onChange={handleSortChange}
-						className="sort-dropdown"
-					>
-						{sortOptions.map(option => (
-							<option key={option.value} value={option.value}>{option.label}</option>
-						))}
+					<select value={sort} onChange={(e) => setSort(e.target.value as SortValue)} className="sort-dropdown" aria-label="Trier">
+						{SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
 					</select>
 				</div>
 			</div>
 
-			{paginatedRecettes.length === 0 ? (
-				<div className="empty-message">Aucune recette trouvée</div>
+			{visibleRecettes.length === 0 ? (
+				<div className="empty-message">
+					<i className="pi pi-check-circle" aria-hidden="true" />
+					{recettes.length === 0 ? 'Aucune recette en attente de validation.' : 'Aucune recette ne correspond à la recherche.'}
+				</div>
 			) : (
-				<>
-					<div className="recipes-grid">
-						{paginatedRecettes.map((recette) => (
-							<div key={recette.recetteId} className="recipe-card-admin">
-								<div className="recipe-card-header">
-									<div className="recipe-title-section">
-										<h3>{recette.title}</h3>
-										<span className="recipe-type-tag">{recette.type}</span>
-									</div>
-									<span
-										className="recipe-status"
-										style={{ backgroundColor: statusColors[recette.status || 'pending'] }}
-									>
-										{recette.status === 'pending' ? 'En attente' :
-										 recette.status === 'approved' ? 'Approuvée' : 'Rejetée'}
-									</span>
-								</div>
-
-								<div className="recipe-card-content">
-									{recette.images && recette.images.length > 0 && (
-										<div className="recipe-images">
-											<img
-												src={recette.images[0]}
-												alt={recette.title}
-												className="recipe-image"
-											/>
-											{recette.images.length > 1 && (
-												<span className="image-count">+{recette.images.length - 1}</span>
-											)}
-										</div>
+				<div className={`review-layout${mobileDetail ? ' show-detail' : ''}`}>
+					<ul className="review-list" aria-label="Recettes en attente">
+						{visibleRecettes.map((recette) => (
+							<li key={recette.recetteId}>
+								<button
+									type="button"
+									className={`review-item${recette.recetteId === selected?.recetteId ? ' is-selected' : ''}`}
+									onClick={() => select(recette.recetteId)}
+									aria-current={recette.recetteId === selected?.recetteId}
+								>
+									{recette.images[0] ? (
+										// eslint-disable-next-line @next/next/no-img-element -- miniature d'administration
+										<img src={recette.images[0]} alt="" className="review-item-thumb" loading="lazy" />
+									) : (
+										<span className="review-item-thumb is-empty"><i className="pi pi-image" aria-hidden="true" /></span>
 									)}
-
-									<div className="recipe-details">
-										<div className="recipe-metadata">
-											{recette.preparationTime && (
-												<span className="metadata-item">
-													<i className="pi pi-clock" /> Préparation: {formatTime(recette.preparationTime)}
-												</span>
-											)}
-											{recette.cookingTime && (
-												<span className="metadata-item">
-													<i className="pi pi-stopwatch" /> Cuisson: {formatTime(recette.cookingTime)}
-												</span>
-											)}
-											{recette.recipeParts && recette.recipeParts.length > 0 && (
-												<span className="metadata-item">
-													<i className="pi pi-list" /> {recette.recipeParts.length} parties
-												</span>
-											)}
-										</div>
-									</div>
-									{recette.recipeParts && recette.recipeParts.length > 0 && (
-										<div className="recipe-parts">
-											{recette.recipeParts.map((part, index) => (
-												<div key={index} className="recipe-part">
-													<h4>{part.title}</h4>
-													<p style={{ whiteSpace: 'pre-line' }}>{part.steps.join('\n')}</p>
-													<ul>
-														{part.ingredients.map((ingredient, idx) => (
-															<li key={idx}>{ingredient.name} ({ingredient.quantity} {ingredient.unit})</li>
-														))}
-													</ul>
-												</div>
-											))}
-										</div>
-									)}
-								</div>
-
-								<div className="recipe-card-footer">
-									<div className="recipe-info">
-										<span className="recipe-author">
-											<i className="pi pi-user" /> {recette.createdBy}
+									<span className="review-item-text">
+										<span className="review-item-title">{recette.title}</span>
+										<span className="review-item-meta">
+											{[recette.type, recette.createdBy, formatDate(recette.createdAt)].filter(Boolean).join(' · ')}
 										</span>
-										{recette.createdAt && (
-											<span className="recipe-date">
-												<i className="pi pi-calendar" /> {recette.createdAt.toLocaleDateString('fr-FR')}
-											</span>
-										)}
-									</div>
-									<div className="recipe-actions">
-										<Link
-											href={`/recettes/edit?id=${encodeURIComponent(recette.recetteId)}&source=demande`}
-											className="btn-action"
-											title="Modifier avant publication"
-										>
-											<i className="pi pi-pencil"></i>
-										</Link>
-										<button
-											className="btn-action btn-success"
-											onClick={() => confirmAccept(recette)}
-											disabled={recette.status === 'approved'}
-											title="Approuver"
-										>
-											<i className="pi pi-check"></i>
-										</button>
-										<button
-											className="btn-action btn-warning"
-											onClick={() => confirmReject(recette)}
-											disabled={recette.status === 'rejected'}
-											title="Rejeter"
-										>
-											<i className="pi pi-times"></i>
-										</button>
-										<button
-											className="btn-action btn-danger"
-											onClick={() => confirmDelete(recette.recetteId, recette.title)}
-											title="Supprimer"
-										>
-											<i className="pi pi-trash"></i>
-										</button>
-									</div>
-								</div>
-							</div>
+									</span>
+								</button>
+							</li>
 						))}
-					</div>
+					</ul>
 
-					{filteredRecettes.length > rows && (
-						<div className="pagination-wrapper">
-							<div className="pagination-info">
-								Affichage de {startRecord} à {endRecord} sur {filteredRecettes.length}
-							</div>
-							<div className="pagination">
-								<button
-									className="pagination-btn"
-									onClick={() => handlePageChange(0)}
-									disabled={first === 0}
-									aria-label="Première page"
-								>
-									<i className="pi pi-angle-double-left"></i>
+					{selected && (
+						<article className="review-detail" key={selected.recetteId}>
+							<header className="review-detail-header">
+								<button type="button" className="review-back" onClick={() => setMobileDetail(false)}>
+									<i className="pi pi-arrow-left" aria-hidden="true" /> Liste
 								</button>
-								<button
-									className="pagination-btn"
-									onClick={() => handlePageChange(Math.max(0, first - rows))}
-									disabled={first === 0}
-									aria-label="Page précédente"
-								>
-									<i className="pi pi-angle-left"></i>
-								</button>
-								<div className="pagination-pages">
-									{Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-										const pageFirst = (page - 1) * rows;
-										if (
-											page === 1 ||
-											page === totalPages ||
-											(page >= currentPage - 1 && page <= currentPage + 1)
-										) {
-											return (
-												<button
-													key={page}
-													className={`pagination-page ${page === currentPage ? 'active' : ''}`}
-													onClick={() => handlePageChange(pageFirst)}
-													aria-label={`Page ${page}`}
-												>
-													{page}
-												</button>
-											);
-										} else if (page === currentPage - 2 || page === currentPage + 2) {
-											return <span key={page} className="pagination-ellipsis">...</span>;
-										}
-										return null;
-									})}
+								<div className="review-detail-heading">
+									<h2>{selected.title}</h2>
+									<p>
+										{selected.type && <span className="review-type-tag">{selected.type}</span>}
+										<span><i className="pi pi-user" aria-hidden="true" /> {selected.createdBy || 'Auteur inconnu'}</span>
+										{selected.createdAt && <span><i className="pi pi-calendar" aria-hidden="true" /> {formatDate(selected.createdAt)}</span>}
+									</p>
 								</div>
-								<button
-									className="pagination-btn"
-									onClick={() => handlePageChange(Math.min(filteredRecettes.length - rows, first + rows))}
-									disabled={first + rows >= filteredRecettes.length}
-									aria-label="Page suivante"
-								>
-									<i className="pi pi-angle-right"></i>
-								</button>
-								<button
-									className="pagination-btn"
-									onClick={() => handlePageChange((totalPages - 1) * rows)}
-									disabled={first + rows >= filteredRecettes.length}
-									aria-label="Dernière page"
-								>
-									<i className="pi pi-angle-double-right"></i>
-								</button>
+								<div className="review-actions">
+									<Link
+										href={`/recettes/edit?id=${encodeURIComponent(selected.recetteId)}&source=demande`}
+										className="review-btn"
+									>
+										<i className="pi pi-pencil" aria-hidden="true" /> Modifier
+									</Link>
+									<button type="button" className="review-btn is-danger" onClick={() => confirmReject(selected)} disabled={busy}>
+										<i className="pi pi-times" aria-hidden="true" /> Rejeter
+									</button>
+									<button type="button" className="review-btn is-primary" onClick={() => confirmAccept(selected)} disabled={busy}>
+										<i className="pi pi-check" aria-hidden="true" /> Publier
+									</button>
+								</div>
+							</header>
+
+							<div className="review-detail-body">
+								<ul className="review-facts">
+									<li><span>Préparation</span>{formatTime(selected.preparationTime) ?? '—'}</li>
+									<li><span>Cuisson</span>{formatTime(selected.cookingTime) ?? '—'}</li>
+									<li><span>Personnes</span>{selected.servings ?? '—'}</li>
+									<li><span>Difficulté</span>{selected.difficulty ? DIFFICULTY_LABELS[selected.difficulty] : '—'}</li>
+								</ul>
+
+								{selected.images.length > 0 && (
+									<div className="review-images">
+										{selected.images.map((image) => (
+											<a key={image} href={image} target="_blank" rel="noopener noreferrer">
+												{/* eslint-disable-next-line @next/next/no-img-element -- photo proposée, aperçu d'administration */}
+												<img src={image} alt="" loading="lazy" />
+											</a>
+										))}
+									</div>
+								)}
+
+								{(selected.recipeParts ?? []).map((part, partIndex) => (
+									<section key={partIndex} className="review-part">
+										{(part.title || (selected.recipeParts?.length ?? 0) > 1) && <h3>{part.title || `Partie ${partIndex + 1}`}</h3>}
+										<div className="review-part-columns">
+											<div>
+												<h4>Ingrédients ({part.ingredients.length})</h4>
+												<ul className="review-ingredients">
+													{part.ingredients.map((ingredient, ingredientIndex) => {
+														const amount = formatAmount(ingredient.quantity, unitIndex, { unit: ingredient.unit, unitId: ingredient.unitId }).text;
+														return (
+															<li key={ingredientIndex}>
+																<span>{ingredient.name}</span>
+																{amount && <span className="review-amount">{amount}</span>}
+															</li>
+														);
+													})}
+												</ul>
+											</div>
+											<div>
+												<h4>Étapes ({part.steps.length})</h4>
+												<ol className="review-steps">
+													{part.steps.map((step, stepIndex) => <li key={stepIndex}>{step}</li>)}
+												</ol>
+											</div>
+										</div>
+									</section>
+								))}
 							</div>
-						</div>
+						</article>
 					)}
-				</>
+				</div>
 			)}
 		</div>
 	);
