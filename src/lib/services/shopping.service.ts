@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import type { ShoppingList, ShoppingListItem } from "@/types/shopping.types";
 import type { Ingredient, Recipe } from "@/types/recipe.types";
+import type { RecipeToDoItem } from "@/types/user.types";
 
 /**
  * Ajoute une recette à la liste "à faire" de l'utilisateur
@@ -73,7 +74,7 @@ export const isRecipeInToDo = async (userId: string, recipeId: string): Promise<
  * Récupère toutes les recettes "à faire" d'un utilisateur
  * Retourne un tableau d'objets avec recipeId et addedAt
  */
-export const getUserRecipesToDo = async (userId: string): Promise<Array<{ recipeId: string; addedAt: Date | any }>> => {
+export const getUserRecipesToDo = async (userId: string): Promise<RecipeToDoItem[]> => {
 	try {
 		const userRef = doc(db, "users", userId);
 		const userSnap = await getDoc(userRef);

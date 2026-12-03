@@ -301,8 +301,8 @@ export function normalizeTikTokVideoToRecipeRequest(video: TikTokVideoItem, uid:
 }
 
 export function getTikTokVideoCollectionInfo(video: TikTokVideoItem) {
-	const rawCollectionId = (video as any).playlist_id ?? (video as any).collection_id;
-	const rawCollectionName = (video as any).playlist_name ?? (video as any).collection_name;
+	const rawCollectionId = video.playlist_id ?? video.collection_id;
+	const rawCollectionName = video.playlist_name ?? video.collection_name;
 
 	return {
 		id: typeof rawCollectionId === 'string' && rawCollectionId.trim() ? rawCollectionId.trim() : 'all',

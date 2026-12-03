@@ -38,5 +38,10 @@ export interface TikTokVideoItem {
 	share_url?: string;
 	cover_image_url?: string;
 	create_time?: number;
+	/** Collection de la vidéo : nom des champs selon la version de l'API, valeur non garantie (vérifiée à l'usage) */
+	playlist_id?: unknown;
+	playlist_name?: unknown;
+	collection_id?: unknown;
+	collection_name?: unknown;
 }
 

@@ -12,6 +12,8 @@ import {
 	shouldRefreshToken,
 } from '@/lib/services/tiktok.service';
 import { recordImportUsage } from '@/lib/server/import-usage';
+import { getErrorMessage } from '@/lib/utils/error';
+import type { TikTokVideoItem } from '@/types';
 
 async function getAuthenticatedUid(request: NextRequest) {
 	const authorization = request.headers.get('authorization');
@@ -89,7 +91,7 @@ export async function POST(request: NextRequest) {
 		// MVP collections: on filtre les vidéos par playlist/collection quand l'ID est fourni.
 		let nextCursor: string | number = cursor;
 		let hasMore = false;
-		let videos: any[] = [];
+		let videos: TikTokVideoItem[] = [];
 
 		if (selectedCollectionId === 'all') {
 			const response = await fetchTikTokVideos(accessToken, cursor, maxCount);
@@ -171,11 +173,11 @@ export async function POST(request: NextRequest) {
 			cursor: nextCursor,
 			hasMore: Boolean(hasMore),
 		});
-	} catch (error: any) {
+	} catch (error) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error?.message || "Erreur lors de l'import TikTok",
+				error: getErrorMessage(error) || "Erreur lors de l'import TikTok",
 			},
 			{ status: 500 },
 		);

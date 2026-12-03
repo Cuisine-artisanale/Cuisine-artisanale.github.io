@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getRecipeStats, type RecipeStats } from '@/lib/utils/recipe-stats';
 import './a-faire.css';
 import { doc, getDoc } from 'firebase/firestore';
@@ -7,7 +7,8 @@ import { db } from '@/lib/config/firebase';
 import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
-import { getUserRecipesToDo, removeRecipeToDo } from '@/lib/services/shopping.service';
+import { getUserRecipesToDo } from '@/lib/services/shopping.service';
+import { toJsDate } from '@/lib/utils/firestore-date';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import type { Recipe } from '@/types';
 
@@ -29,13 +30,7 @@ export default function AFairePage() {
 	const { user } = useAuth();
 	const { showToast } = useToast();
 
-	useEffect(() => {
-		if (user) {
-			fetchRecettesToDo();
-		}
-	}, [user]);
-
-	const fetchRecettesToDo = async () => {
+	const fetchRecettesToDo = useCallback(async () => {
 		try {
 			setLoading(true);
 			setError(null);
@@ -70,7 +65,7 @@ export default function AFairePage() {
 							stats: getRecipeStats(recipeData as unknown as Record<string, unknown>),
 							position: recipeData.position,
 							url: recipeData.url,
-							addedAt: item.addedAt?.toDate ? item.addedAt.toDate() : item.addedAt
+							addedAt: toJsDate(item.addedAt)
 						} as RecetteToDoInterface;
 					}
 					return null;
@@ -101,29 +96,13 @@ export default function AFairePage() {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [user, showToast]);
 
-	const handleRemoveFromToDo = async (recipeId: string) => {
-		if (!user) return;
-
-		try {
-			await removeRecipeToDo(user.uid, recipeId);
-			// Retirer de la liste locale
-			setRecettes(recettes.filter(r => r.recetteId !== recipeId));
-			showToast({
-				severity: 'success',
-				summary: 'Retiré',
-				detail: 'Recette retirée de "à faire"'
-			});
-		} catch (error) {
-			console.error("Error removing recipe from to do:", error);
-			showToast({
-				severity: 'error',
-				summary: 'Erreur',
-				detail: 'Impossible de retirer la recette'
-			});
+	useEffect(() => {
+		if (user) {
+			fetchRecettesToDo();
 		}
-	};
+	}, [user, fetchRecettesToDo]);
 
 	if (loading) {
 		return (

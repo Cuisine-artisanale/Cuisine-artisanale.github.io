@@ -1,20 +1,18 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
+import { isOptimizableImage } from "@/lib/utils/image";
 import { useRouter } from 'next/navigation';
 import { getRecipeUrl } from '@/lib/utils/recipe-url';
 import './RecetteMapClient.css';
 
-// Types pour les composants Leaflet
-type LeafletComponents = {
-	MapContainer: any;
-	Marker: any;
-	Polygon: any;
-	Popup: any;
-	TileLayer: any;
-	Polyline: any;
-	useMap: any;
-	L: any;
+// Leaflet est chargé à la demande : on garde ses types sans l'importer dans le bundle
+type ReactLeaflet = typeof import('react-leaflet');
+type LeafletLib = typeof import('leaflet');
+type LeafletComponents = Pick<ReactLeaflet, 'MapContainer' | 'Marker' | 'Polygon' | 'Popup' | 'TileLayer' | 'Polyline' | 'useMap'> & {
+	L: LeafletLib;
 };
+type FirestoreModule = typeof import('firebase/firestore');
 
 interface Recette {
 	recetteId: string;
@@ -36,10 +34,60 @@ interface DepartementFeature {
 	};
 }
 
+interface DepartementsGeoJson {
+	features: DepartementFeature[];
+}
+
+/** Centre de chaque département, par code : [latitude, longitude] */
+type DepartementsCoordinates = Record<string, [number, number]>;
+
 // Configuration du Spiderifier
 const SPIDERIFIER_CONFIG = {
 	radius: 0.1, // Distance en degrés depuis le centre (~10km)
 };
+
+function levenshtein(a: string, b: string): number {
+	const matrix: number[][] = [];
+	for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+	for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+	for (let i = 1; i <= b.length; i++) {
+		for (let j = 1; j <= a.length; j++) {
+			if (b.charAt(i - 1) === a.charAt(j - 1)) {
+				matrix[i][j] = matrix[i - 1][j - 1];
+			} else {
+				matrix[i][j] = Math.min(
+					matrix[i - 1][j - 1] + 1, // substitution
+					matrix[i][j - 1] + 1,     // insertion
+					matrix[i - 1][j] + 1      // suppression
+				);
+			}
+		}
+	}
+	return matrix[b.length][a.length];
+}
+
+function correctKeyword(word: string, allTitles: string[]): string {
+	let bestMatch = word;
+	let bestScore = Infinity; // plus petit = plus proche
+
+	for (const title of allTitles) {
+		const titleWords = title.toLowerCase().split(" ");
+		for (const tWord of titleWords) {
+			const distance = levenshtein(word, tWord);
+			if (distance < bestScore) {
+				bestScore = distance;
+				bestMatch = tWord;
+			}
+		}
+	}
+
+	// Si la distance est petite (1 ou 2 lettres d'écart), on corrige
+	if (bestScore <= 2) {
+		return bestMatch;
+	}
+	return word;
+}
 
 export default function RecetteMapClient() {
 	const [recettes, setRecettes] = useState<Recette[]>([]);
@@ -48,11 +96,11 @@ export default function RecetteMapClient() {
 	const [selectedType, setSelectedType] = useState<string | null>(null);
 	const [selectedDepartement, setSelectedDepartement] = useState<string | null>(null);
 	const [expandedClusters, setExpandedClusters] = useState<Set<string>>(new Set());
-	const [geojsonData, setGeojsonData] = useState<any>(null);
-	const [departementsCoordinates, setDepartementsCoordinates] = useState<any>(null);
+	const [geojsonData, setGeojsonData] = useState<DepartementsGeoJson | null>(null);
+	const [departementsCoordinates, setDepartementsCoordinates] = useState<DepartementsCoordinates | null>(null);
 	const [dataLoaded, setDataLoaded] = useState(false);
 	const [leafletComponents, setLeafletComponents] = useState<LeafletComponents | null>(null);
-	const [firestoreModule, setFirestoreModule] = useState<any>(null);
+	const [firestoreModule, setFirestoreModule] = useState<FirestoreModule | null>(null);
 
 	const router = useRouter();
 
@@ -92,8 +140,9 @@ export default function RecetteMapClient() {
 					L: leaflet.default
 				});
 
-				setGeojsonData(geojson.default);
-				setDepartementsCoordinates(coords.default);
+				// Fichiers JSON du projet : leur forme est connue, le type inféré par TypeScript est trop large
+				setGeojsonData(geojson.default as unknown as DepartementsGeoJson);
+				setDepartementsCoordinates(coords.default as unknown as DepartementsCoordinates);
 				setFirestoreModule(firestore);
 				setDataLoaded(true);
 			} catch (error) {
@@ -105,7 +154,7 @@ export default function RecetteMapClient() {
 
 	const departements = useMemo(() => {
 		if (!geojsonData) return [{ label: 'Tous les départements', value: null }];
-		const depts = geojsonData.features.map((feature: any) => ({
+		const depts = geojsonData.features.map((feature) => ({
 			label: feature.properties.nom,
 			value: feature.properties.code
 		}));
@@ -113,74 +162,28 @@ export default function RecetteMapClient() {
 	}, [geojsonData]);
 
 	useEffect(() => {
-		if (dataLoaded && firestoreModule) {
-			fetchRecettes();
-		}
+		if (!dataLoaded || !firestoreModule) return;
+		const fetchRecettes = async () => {
+			try {
+				const { collection, getDocs } = firestoreModule;
+				const firebaseConfig = await import('@/lib/config/firebase');
+				const querySnapshot = await getDocs(collection(firebaseConfig.db, "recipes"));
+				const recettesData: Recette[] = querySnapshot.docs.map((doc) => ({
+					title: doc.data().title,
+					description: doc.data().description,
+					position: doc.data().position,
+					recetteId: doc.id,
+					type: doc.data().type,
+					images: doc.data().images ?? [],
+					url: doc.data().url,
+				}));
+				setRecettes(recettesData);
+			} catch (error) {
+				console.error("Error getting recettes:", error);
+			}
+		};
+		fetchRecettes();
 	}, [dataLoaded, firestoreModule]);
-
-	const fetchRecettes = async () => {
-		if (!firestoreModule) return;
-		try {
-			const { collection, getDocs } = firestoreModule;
-			const firebaseConfig = await import('@/lib/config/firebase');
-			const querySnapshot = await getDocs(collection(firebaseConfig.db, "recipes"));
-			const recettesData: Recette[] = querySnapshot.docs.map((doc) => ({
-				title: doc.data().title,
-				description: doc.data().description,
-				position: doc.data().position,
-				recetteId: doc.id,
-				type: doc.data().type,
-				images: doc.data().images ?? [],
-				url: doc.data().url,
-			}));
-			setRecettes(recettesData);
-		} catch (error) {
-			console.error("Error getting recettes:", error);
-		}
-	};
-
-	function levenshtein(a: string, b: string): number {
-		const matrix: number[][] = [];
-		for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-		for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-
-		for (let i = 1; i <= b.length; i++) {
-			for (let j = 1; j <= a.length; j++) {
-				if (b.charAt(i - 1) === a.charAt(j - 1)) {
-					matrix[i][j] = matrix[i - 1][j - 1];
-				} else {
-					matrix[i][j] = Math.min(
-						matrix[i - 1][j - 1] + 1, // substitution
-						matrix[i][j - 1] + 1,     // insertion
-						matrix[i - 1][j] + 1      // suppression
-					);
-				}
-			}
-		}
-		return matrix[b.length][a.length];
-	}
-
-	function correctKeyword(word: string, allTitles: string[]): string {
-		let bestMatch = word;
-		let bestScore = Infinity; // plus petit = plus proche
-
-		for (const title of allTitles) {
-			const titleWords = title.toLowerCase().split(" ");
-			for (const tWord of titleWords) {
-				const distance = levenshtein(word, tWord);
-				if (distance < bestScore) {
-					bestScore = distance;
-					bestMatch = tWord;
-				}
-			}
-		}
-
-		// Si la distance est petite (1 ou 2 lettres d'écart), on corrige
-		if (bestScore <= 2) {
-			return bestMatch;
-		}
-		return word;
-	}
 
 	const filteredRecettes = useMemo(() => {
 		if (!recettes.length) return [];
@@ -211,18 +214,17 @@ export default function RecetteMapClient() {
 	const getDepartementPolygon = (departementName: string): [number, number][] => {
 		if (!geojsonData) return [];
 		const departement = geojsonData.features.find(
-			(feature: any) => feature.properties.nom === departementName
-		) as DepartementFeature | undefined;
+			(feature) => feature.properties.nom === departementName
+		);
 
 		return departement
 			? departement.geometry.coordinates[0].map((coord) => [coord[1], coord[0]])
 			: [];
 	};
 
-	const createMarkerIcon = (isHovered: boolean) => {
-		if (!leafletComponents?.L) return null;
+	const createMarkerIcon = (L: LeafletLib, isHovered: boolean) => {
 		const radius = isHovered ? 20 : 8;
-		return leafletComponents.L.divIcon({
+		return L.divIcon({
 			html: `
 				<div class="custom-marker ${isHovered ? 'hovered' : ''}"
 					 style="width: ${radius * 2}px; height: ${radius * 2}px;">
@@ -296,7 +298,7 @@ export default function RecetteMapClient() {
 			<>
 				<TL url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
-				{geojsonData.features.map((departement: any, index: number) => (
+				{geojsonData.features.map((departement, index) => (
 					<Poly
 						key={index}
 						positions={getDepartementPolygon(departement.properties.nom)}
@@ -352,7 +354,13 @@ export default function RecetteMapClient() {
 									>
 										<div className="recipe-popup">
 											{positionRecettes[0].images?.[0] && (
-												<img src={positionRecettes[0].images[0]} alt={positionRecettes[0].title} />
+												<Image
+													src={positionRecettes[0].images[0]}
+													alt={positionRecettes[0].title}
+													width={300}
+													height={150}
+													unoptimized={!isOptimizableImage(positionRecettes[0].images[0])}
+												/>
 											)}
 											<h3>{positionRecettes[0].title}</h3>
 											<p className="recipe-type">{positionRecettes[0].type}</p>
@@ -422,7 +430,7 @@ export default function RecetteMapClient() {
 										{/* Individual marker */}
 										<Mark
 											position={spiderfyCoord}
-											icon={createMarkerIcon(hoveredRecette === recette.recetteId)}
+											icon={createMarkerIcon(L, hoveredRecette === recette.recetteId)}
 											eventHandlers={{
 												mouseover: () => setHoveredRecette(recette.recetteId),
 											}}
@@ -433,7 +441,13 @@ export default function RecetteMapClient() {
 											>
 												<div className="recipe-popup">
 													{recette.images?.[0] && (
-														<img src={recette.images[0]} alt={recette.title} />
+														<Image
+															src={recette.images[0]}
+															alt={recette.title}
+															width={300}
+															height={150}
+															unoptimized={!isOptimizableImage(recette.images[0])}
+														/>
 													)}
 													<h3>{recette.title}</h3>
 													<p className="recipe-type">{recette.type}</p>
@@ -535,7 +549,13 @@ export default function RecetteMapClient() {
 									<div className="recipe-item-content">
 										{recette.images?.[0] && (
 											<div className="recipe-thumbnail">
-												<img src={recette.images[0]} alt={recette.title} />
+												<Image
+													src={recette.images[0]}
+													alt={recette.title}
+													width={80}
+													height={80}
+													unoptimized={!isOptimizableImage(recette.images[0])}
+												/>
 											</div>
 										)}
 										<div className="recipe-info">

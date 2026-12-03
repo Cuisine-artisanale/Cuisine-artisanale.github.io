@@ -9,7 +9,6 @@ interface PasswordProps {
 	placeholder?: string;
 	className?: string;
 	autoComplete?: string;
-	feedback?: boolean;
 	toggleMask?: boolean;
 }
 
@@ -20,7 +19,6 @@ export const Password: React.FC<PasswordProps> = ({
 	placeholder,
 	className = '',
 	autoComplete,
-	feedback = false,
 	toggleMask = false,
 }) => {
 	const [showPassword, setShowPassword] = useState(false);

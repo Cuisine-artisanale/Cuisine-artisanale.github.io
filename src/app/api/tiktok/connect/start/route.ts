@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdminAuth } from '@/lib/config/firebase-admin';
+import { getErrorMessage } from '@/lib/utils/error';
 import {
 	buildSignedOAuthState,
 	buildTikTokAuthUrlWithPkce,
@@ -42,11 +43,11 @@ export async function GET(request: NextRequest) {
 			path: '/',
 		});
 		return response;
-	} catch (error: any) {
+	} catch (error) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error?.message || 'Impossible de démarrer la connexion TikTok',
+				error: getErrorMessage(error) || 'Impossible de démarrer la connexion TikTok',
 			},
 			{ status: 401 },
 		);

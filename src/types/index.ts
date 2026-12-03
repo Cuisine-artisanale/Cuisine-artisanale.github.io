@@ -36,6 +36,7 @@ export type {
 	Unit,
 	Department,
 	Like,
+	FirestoreDate,
 	CookieChoice,
 	BreadcrumbItem
 } from './common.types';

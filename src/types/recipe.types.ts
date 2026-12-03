@@ -2,6 +2,8 @@
  * Types liés aux recettes
  */
 
+import type { FirestoreDate } from './common.types';
+
 export interface Ingredient {
 	id: string;
 	name: string;
@@ -41,7 +43,7 @@ export interface Recipe {
 	images?: string[];
 	imageCredit?: ImageCredit;
 	createdBy?: string;
-	createdAt?: Date | any;
+	createdAt?: FirestoreDate;
 	url?: string;
 	source?: 'manual' | 'tiktok';
 	sourceVideoId?: string;

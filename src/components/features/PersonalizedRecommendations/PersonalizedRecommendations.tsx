@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { isOptimizableImage } from '@/lib/utils/image';
 import { getPersonalizedRecommendations } from '@/lib/services/recipe.service';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
@@ -74,7 +76,14 @@ const PersonalizedRecommendations: React.FC = () => {
 				{recipes.map((recipe) => (
 					<div key={recipe.id} className="personalized-recipe-card" onClick={() => router.push(getRecipeUrl(recipe))}>
 						{recipe.images && recipe.images.length > 0 && (
-							<img src={recipe.images[0]} alt={recipe.title} className="personalized-recipe-image"/>
+							<Image
+								src={recipe.images[0]}
+								alt={recipe.title}
+								className="personalized-recipe-image"
+								width={320}
+								height={160}
+								unoptimized={!isOptimizableImage(recipe.images[0])}
+							/>
 						)}
 						<div className="personalized-recipe-content">
 							<h4>{recipe.title}</h4>

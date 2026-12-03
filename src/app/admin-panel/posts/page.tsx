@@ -9,9 +9,27 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import type { Post } from '@/types';
 
-interface PostAdmin extends Post {
+interface PostAdmin extends Omit<Post, 'createdAt'> {
+	createdAt?: Date;
 	author?: string;
 	status?: 'pending' | 'approved' | 'rejected';
+}
+
+/** Valeur de tri d'un post : la date en millisecondes, sinon le texte du champ choisi. */
+function sortValue(post: PostAdmin, field: string): number | string {
+	if (field === 'createdAt') return post.createdAt?.getTime() ?? 0;
+	return String(post[field as keyof PostAdmin] ?? '');
+}
+
+function sortPosts(posts: PostAdmin[], field: string, order: 'asc' | 'desc'): PostAdmin[] {
+	return [...posts].sort((a, b) => {
+		const aValue = sortValue(a, field);
+		const bValue = sortValue(b, field);
+		if (order === 'asc') {
+			return aValue > bValue ? 1 : -1;
+		}
+		return aValue < bValue ? 1 : -1;
+	});
 }
 
 export default function PostsAdminPage() {
@@ -43,80 +61,43 @@ export default function PostsAdminPage() {
 		});
 	};
 
-	const handleFetchPosts = () => {
-		try {
-			setLoading(true);
-			const postsQuery = query(
-				collection(db, "postsRequest"),
-				orderBy("createdAt", "desc"),
-				limit(100)
-			);
+	// Écoute les demandes de posts ; le tri est appliqué à l'affichage (voir filteredPosts)
+	useEffect(() => {
+		setLoading(true);
+		const postsQuery = query(
+			collection(db, "postsRequest"),
+			orderBy("createdAt", "desc"),
+			limit(100)
+		);
 
-			const unsubscribe = onSnapshot(postsQuery, (querySnapshot) => {
-				const postsData: PostAdmin[] = querySnapshot.docs.map((doc) => {
-					const data = doc.data();
-					return {
-						id: doc.id,
-						title: data.title,
-						content: data.content,
-						createdAt: data.createdAt?.toDate(),
-						userName: data.userName ?? data.author ?? '',
-						author: data.author,
-						status: data.status
-					} as PostAdmin;
-				});
-
-				postsData.sort((a, b) => {
-					const aValue: any = sortField === 'createdAt' ? a.createdAt?.getTime() : a[sortField as keyof Post];
-					const bValue: any = sortField === 'createdAt' ? b.createdAt?.getTime() : b[sortField as keyof Post];
-
-					if (sortOrder === 'asc') {
-						return aValue > bValue ? 1 : -1;
-					} else {
-						return aValue < bValue ? 1 : -1;
-					}
-				});
-
-				setPosts(postsData);
-				setLoading(false);
-			}, (error) => {
-				console.error("Error getting posts:", error);
-				showToast({
-					severity: 'error',
-					summary: toastMessages.error.default,
-					detail: 'Impossible de charger les posts'
-				});
-				setLoading(false);
+		return onSnapshot(postsQuery, (querySnapshot) => {
+			const postsData: PostAdmin[] = querySnapshot.docs.map((doc) => {
+				const data = doc.data();
+				return {
+					id: doc.id,
+					title: data.title,
+					content: data.content,
+					createdAt: data.createdAt?.toDate(),
+					userName: data.userName ?? data.author ?? '',
+					author: data.author,
+					status: data.status
+				} as PostAdmin;
 			});
 
-			return unsubscribe;
-		} catch (error) {
-			console.error("Error in handleFetchPosts:", error);
+			setPosts(postsData);
 			setLoading(false);
-			return () => {};
-		}
-	};
-
-	useEffect(() => {
-		const unsubscribe = handleFetchPosts();
-		return () => unsubscribe();
-	}, []);
-
-	useEffect(() => {
-		const sorted = [...posts].sort((a, b) => {
-			const aValue: any = sortField === 'createdAt' ? a.createdAt?.getTime() : a[sortField as keyof Post];
-			const bValue: any = sortField === 'createdAt' ? b.createdAt?.getTime() : b[sortField as keyof Post];
-
-			if (sortOrder === 'asc') {
-				return aValue > bValue ? 1 : -1;
-			} else {
-				return aValue < bValue ? 1 : -1;
-			}
+		}, (error) => {
+			console.error("Error getting posts:", error);
+			showToast({
+				severity: 'error',
+				summary: toastMessages.error.default,
+				detail: 'Impossible de charger les posts'
+			});
+			setLoading(false);
 		});
-		setPosts(sorted);
-	}, [sortField, sortOrder]);
+	}, [showToast]);
 
-	const handleAcceptPost = async (post: Post) => {
+	const handleAcceptPost = async (post: PostAdmin) => {
 		try {
 			await addDoc(collection(db, 'posts'), {
 				title: post.title,
@@ -160,7 +141,7 @@ export default function PostsAdminPage() {
 		}
 	};
 
-	const confirmReject = (post: Post) => {
+	const confirmReject = (post: PostAdmin) => {
 		confirm({
 			message: `Êtes-vous sûr de vouloir rejeter le post "${post.title}" ?`,
 			header: 'Confirmation de rejet',
@@ -171,7 +152,7 @@ export default function PostsAdminPage() {
 		});
 	};
 
-	const confirmAccept = (post: Post) => {
+	const confirmAccept = (post: PostAdmin) => {
 		confirm({
 			message: `Êtes-vous sûr de vouloir accepter et publier le post "${post.title}" ?`,
 			header: 'Confirmation de publication',
@@ -221,7 +202,7 @@ export default function PostsAdminPage() {
 		setFirst(newFirst);
 	};
 
-	const filteredPosts = posts.filter(post =>
+	const filteredPosts = sortPosts(posts, sortField, sortOrder).filter(post =>
 		post.title.toLowerCase().includes(globalFilter.toLowerCase()) ||
 		post.content.toLowerCase().includes(globalFilter.toLowerCase()) ||
 		post.author?.toLowerCase().includes(globalFilter.toLowerCase())

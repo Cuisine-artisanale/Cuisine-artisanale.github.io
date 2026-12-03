@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef, useEffect, Suspense } from 'react';
+import React, { useCallback, useState, useRef, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/config/firebase';
 import { applyActionCode } from 'firebase/auth';
@@ -8,6 +8,7 @@ import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 import './verify-email.css';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
+import { getErrorCode, getErrorMessage } from '@/lib/utils/error';
 
 // Flag pour désactiver temporairement la vérification email
 // Mettre à true pour réactiver la vérification email
@@ -24,6 +25,84 @@ const { logout } = useAuth();
 	const [verified, setVerified] = useState(false);
 	const [error, setError] = useState('');
 	const [email, setEmail] = useState('');
+
+	const handleFirebaseVerification = useCallback(async (oobCode: string) => {
+		setIsVerifying(true);
+		setError('');
+
+		try {
+			// Appliquer le code de vérification Firebase
+			await applyActionCode(auth, oobCode);
+
+			// Rafraîchir l'utilisateur Firebase pour mettre à jour emailVerified
+			const currentUser = auth.currentUser;
+			if (currentUser) {
+				await currentUser.reload();
+				setEmail(currentUser.email || '');
+
+				// Mettre à jour Firestore avec le statut de vérification
+				try {
+					const db = getFirestore();
+					const userRef = doc(db, 'users', currentUser.uid);
+          
+					// Vérifier si le document existe
+					const userDoc = await getDoc(userRef);
+          
+					if (userDoc.exists()) {
+						// Le document existe, le mettre à jour
+						await updateDoc(userRef, {
+							emailVerified: true,
+							emailVerifiedAt: serverTimestamp()
+						});
+					} else {
+						// Le document n'existe pas, le créer
+						await setDoc(userRef, {
+							email: currentUser.email || '',
+							displayName: currentUser.displayName || '',
+							role: 'user',
+							createdAt: serverTimestamp(),
+							emailVerified: true,
+							emailVerifiedAt: serverTimestamp()
+						});
+					}
+				} catch (firestoreError) {
+					// Ne pas bloquer si la mise à jour Firestore échoue
+					// L'utilisateur est quand même vérifié dans Firebase Auth
+					console.error('❌ Erreur lors de la mise à jour Firestore (non bloquant):', firestoreError);
+					console.error('Détails de l\'erreur:', {
+						code: getErrorCode(firestoreError),
+						message: getErrorMessage(firestoreError),
+						uid: currentUser.uid
+					});
+				}
+			}
+
+			setVerified(true);
+			toastRef.current?.show({
+				severity: 'success',
+				summary: 'Email vérifié !',
+				detail: 'Votre email a été vérifié avec succès. Redirection...',
+				life: 3000
+			});
+
+			setTimeout(() => {
+				router.push('/account');
+			}, 2000);
+		} catch (error) {
+			console.error('Error verifying email:', error);
+			let errorMessage = 'Une erreur est survenue lors de la vérification. Veuillez réessayer.';
+
+			if (getErrorCode(error) === 'auth/invalid-action-code') {
+				errorMessage = 'Le lien de vérification est invalide ou a expiré. Veuillez demander un nouvel email.';
+			} else if (getErrorCode(error) === 'auth/expired-action-code') {
+				errorMessage = 'Le lien de vérification a expiré. Veuillez demander un nouvel email.';
+			}
+
+			setError(errorMessage);
+		} finally {
+			setIsVerifying(false);
+		}
+	}, [router]);
 
 	useEffect(() => {
 		// Si la vérification email est désactivée, rediriger vers le compte
@@ -64,85 +143,7 @@ const { logout } = useAuth();
 				router.push('/account');
 			}
 		}
-	}, [searchParams, router]);
-
-	const handleFirebaseVerification = async (oobCode: string) => {
-		setIsVerifying(true);
-		setError('');
-
-		try {
-			// Appliquer le code de vérification Firebase
-			await applyActionCode(auth, oobCode);
-
-			// Rafraîchir l'utilisateur Firebase pour mettre à jour emailVerified
-			const currentUser = auth.currentUser;
-			if (currentUser) {
-				await currentUser.reload();
-				setEmail(currentUser.email || '');
-
-				// Mettre à jour Firestore avec le statut de vérification
-				try {
-					const db = getFirestore();
-					const userRef = doc(db, 'users', currentUser.uid);
-          
-					// Vérifier si le document existe
-					const userDoc = await getDoc(userRef);
-          
-					if (userDoc.exists()) {
-						// Le document existe, le mettre à jour
-						await updateDoc(userRef, {
-							emailVerified: true,
-							emailVerifiedAt: serverTimestamp()
-						});
-					} else {
-						// Le document n'existe pas, le créer
-						await setDoc(userRef, {
-							email: currentUser.email || '',
-							displayName: currentUser.displayName || '',
-							role: 'user',
-							createdAt: serverTimestamp(),
-							emailVerified: true,
-							emailVerifiedAt: serverTimestamp()
-						});
-					}
-				} catch (firestoreError: any) {
-					// Ne pas bloquer si la mise à jour Firestore échoue
-					// L'utilisateur est quand même vérifié dans Firebase Auth
-					console.error('❌ Erreur lors de la mise à jour Firestore (non bloquant):', firestoreError);
-					console.error('Détails de l\'erreur:', {
-						code: firestoreError.code,
-						message: firestoreError.message,
-						uid: currentUser.uid
-					});
-				}
-			}
-
-			setVerified(true);
-			toastRef.current?.show({
-				severity: 'success',
-				summary: 'Email vérifié !',
-				detail: 'Votre email a été vérifié avec succès. Redirection...',
-				life: 3000
-			});
-
-			setTimeout(() => {
-				router.push('/account');
-			}, 2000);
-		} catch (error: any) {
-			console.error('Error verifying email:', error);
-			let errorMessage = 'Une erreur est survenue lors de la vérification. Veuillez réessayer.';
-
-			if (error.code === 'auth/invalid-action-code') {
-				errorMessage = 'Le lien de vérification est invalide ou a expiré. Veuillez demander un nouvel email.';
-			} else if (error.code === 'auth/expired-action-code') {
-				errorMessage = 'Le lien de vérification a expiré. Veuillez demander un nouvel email.';
-			}
-
-			setError(errorMessage);
-		} finally {
-			setIsVerifying(false);
-		}
-	};
+	}, [searchParams, router, handleFirebaseVerification]);
 
 	const handleResendEmail = async () => {
 		const currentUser = auth.currentUser;
@@ -178,18 +179,18 @@ const { logout } = useAuth();
 				detail: 'Un nouvel email de vérification a été envoyé. Vérifiez votre boîte mail (et vos spams).',
 				life: 6000
 			});
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Resend verification email error:', error);
 			let errorMessage = 'Une erreur est survenue lors de l\'envoi de l\'email';
 
-			if (error.message?.includes('Trop de demandes') || error.message?.includes('too-many-requests')) {
+			if (getErrorMessage(error).includes('Trop de demandes') || getErrorMessage(error).includes('too-many-requests')) {
 				errorMessage = 'Trop de demandes. Veuillez réessayer dans quelques minutes.';
-			} else if (error.message?.includes('Utilisateur non trouvé') || error.message?.includes('user-not-found')) {
+			} else if (getErrorMessage(error).includes('Utilisateur non trouvé') || getErrorMessage(error).includes('user-not-found')) {
 				errorMessage = 'Utilisateur non trouvé. Veuillez vous reconnecter.';
-			} else if (error.message?.includes('credentials') || error.message?.includes('configuration')) {
+			} else if (getErrorMessage(error).includes('credentials') || getErrorMessage(error).includes('configuration')) {
 				errorMessage = 'Erreur de configuration. Veuillez contacter le support.';
 			} else {
-				errorMessage = error.message || errorMessage;
+				errorMessage = getErrorMessage(error) || errorMessage;
 			}
 
 			toastRef.current?.show({

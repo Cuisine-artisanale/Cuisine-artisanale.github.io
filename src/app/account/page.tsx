@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import './account-detail.css';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import PersonalizedRecommendations from '@/components/features/PersonalizedRecommendations/PersonalizedRecommendations';
@@ -9,8 +9,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/config/firebase';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
-
-
+import { getErrorMessage } from '@/lib/utils/error';
 
 interface TikTokUiState {
 	connected: boolean;
@@ -23,6 +22,14 @@ interface TikTokCollectionOption {
 	id: string;
 	name: string;
 	count?: number;
+}
+
+/** Jeton Firebase de l'utilisateur connecté, pour appeler les routes /api/tiktok */
+async function getFirebaseToken() {
+	if (!auth.currentUser) {
+		throw new Error('Vous devez être connecté pour utiliser TikTok.');
+	}
+	return auth.currentUser.getIdToken();
 }
 
 export default function AccountDetailPage() {
@@ -63,10 +70,70 @@ export default function AccountDetailPage() {
 		}
 	}, [displayName]);
 
+	const fetchTikTokCollections = useCallback(async () => {
+		try {
+			const idToken = await getFirebaseToken();
+			const response = await fetch('/api/tiktok/collections', {
+				method: 'GET',
+				headers: {
+					Authorization: `Bearer ${idToken}`,
+				},
+			});
+			const data = await response.json();
+			if (!response.ok || !data?.success) {
+				throw new Error(data?.error || 'Impossible de charger les collections TikTok.');
+			}
+
+			const collections: TikTokCollectionOption[] = Array.isArray(data.collections) ? data.collections : [];
+			setTiktokCollections(collections);
+			const ids = new Set(['all', ...collections.map((c) => c.id)]);
+			setSelectedCollectionId((current) => (ids.has(current) ? current : 'all'));
+		} catch (error) {
+			console.error('Erreur lors du chargement des collections TikTok:', error);
+			setTiktokCollections([{ id: 'all', name: 'Toutes mes vidéos' }]);
+			setSelectedCollectionId('all');
+		}
+	}, []);
+
+	const fetchTikTokState = useCallback(async () => {
+		try {
+			const idToken = await getFirebaseToken();
+			const response = await fetch('/api/tiktok/status', {
+				method: 'GET',
+				headers: {
+					Authorization: `Bearer ${idToken}`,
+				},
+			});
+			const data = await response.json();
+			if (!response.ok || !data?.success) {
+				throw new Error(data?.error || 'Impossible de récupérer le statut TikTok.');
+			}
+
+			setTiktokState({
+				connected: Boolean(data.connected),
+				displayName: data.displayName || undefined,
+				lastSyncAt: data.lastSyncAt || undefined,
+				lastImportedCount: typeof data.lastImportedCount === 'number' ? data.lastImportedCount : undefined,
+			});
+
+			if (data.connected) {
+				await fetchTikTokCollections();
+			} else {
+				setTiktokCollections([]);
+				setSelectedCollectionId('all');
+			}
+		} catch (error) {
+			console.error('Erreur lors du chargement de l’état TikTok:', error);
+			setTiktokState({ connected: false });
+			setTiktokCollections([]);
+			setSelectedCollectionId('all');
+		}
+	}, [fetchTikTokCollections]);
+
 	useEffect(() => {
 		if (!user?.uid) return;
-		fetchTikTokState(user.uid);
-	}, [user?.uid]);
+		fetchTikTokState();
+	}, [user?.uid, fetchTikTokState]);
 
 	useEffect(() => {
 		if (typeof window === 'undefined') return;
@@ -110,48 +177,6 @@ export default function AccountDetailPage() {
 		setEditDialogVisible(false);
 	};
 
-	const fetchTikTokState = async (uid: string) => {
-		try {
-			const idToken = await getFirebaseToken();
-			const response = await fetch('/api/tiktok/status', {
-				method: 'GET',
-				headers: {
-					Authorization: `Bearer ${idToken}`,
-				},
-			});
-			const data = await response.json();
-			if (!response.ok || !data?.success) {
-				throw new Error(data?.error || 'Impossible de récupérer le statut TikTok.');
-			}
-
-			setTiktokState({
-				connected: Boolean(data.connected),
-				displayName: data.displayName || undefined,
-				lastSyncAt: data.lastSyncAt || undefined,
-				lastImportedCount: typeof data.lastImportedCount === 'number' ? data.lastImportedCount : undefined,
-			});
-
-			if (data.connected) {
-				await fetchTikTokCollections();
-			} else {
-				setTiktokCollections([]);
-				setSelectedCollectionId('all');
-			}
-		} catch (error) {
-			console.error('Erreur lors du chargement de l’état TikTok:', error);
-			setTiktokState({ connected: false });
-			setTiktokCollections([]);
-			setSelectedCollectionId('all');
-		}
-	};
-
-	const getFirebaseToken = async () => {
-		if (!auth.currentUser) {
-			throw new Error('Vous devez être connecté pour utiliser TikTok.');
-		}
-		return auth.currentUser.getIdToken();
-	};
-
 	const handleConnectTikTok = async () => {
 		try {
 			setTiktokLoading(true);
@@ -170,8 +195,8 @@ export default function AccountDetailPage() {
 			}
 
 			window.location.href = data.authUrl;
-		} catch (error: any) {
-			setTiktokMessage(error?.message || 'Erreur lors de la connexion TikTok.');
+		} catch (error) {
+			setTiktokMessage(getErrorMessage(error) || 'Erreur lors de la connexion TikTok.');
 			setTiktokLoading(false);
 		}
 	};
@@ -200,10 +225,10 @@ export default function AccountDetailPage() {
 			);
 
 			if (user?.uid) {
-				await fetchTikTokState(user.uid);
+				await fetchTikTokState();
 			}
-		} catch (error: any) {
-			setTiktokMessage(error?.message || "Erreur lors de l'import TikTok.");
+		} catch (error) {
+			setTiktokMessage(getErrorMessage(error) || "Erreur lors de l'import TikTok.");
 		} finally {
 			setTiktokLoading(false);
 		}
@@ -241,39 +266,12 @@ export default function AccountDetailPage() {
 
 			setTiktokVideoUrl('');
 			if (user?.uid) {
-				await fetchTikTokState(user.uid);
-			}
-		} catch (error: any) {
-			setTiktokMessage(error?.message || "Erreur lors de l'import par URL TikTok.");
-		} finally {
-			setTiktokUrlLoading(false);
-		}
-	};
-
-	const fetchTikTokCollections = async () => {
-		try {
-			const idToken = await getFirebaseToken();
-			const response = await fetch('/api/tiktok/collections', {
-				method: 'GET',
-				headers: {
-					Authorization: `Bearer ${idToken}`,
-				},
-			});
-			const data = await response.json();
-			if (!response.ok || !data?.success) {
-				throw new Error(data?.error || 'Impossible de charger les collections TikTok.');
-			}
-
-			const collections: TikTokCollectionOption[] = Array.isArray(data.collections) ? data.collections : [];
-			setTiktokCollections(collections);
-			const ids = new Set(['all', ...collections.map((c) => c.id)]);
-			if (!ids.has(selectedCollectionId)) {
-				setSelectedCollectionId('all');
+				await fetchTikTokState();
 			}
 		} catch (error) {
-			console.error('Erreur lors du chargement des collections TikTok:', error);
-			setTiktokCollections([{ id: 'all', name: 'Toutes mes vidéos' }]);
-			setSelectedCollectionId('all');
+			setTiktokMessage(getErrorMessage(error) || "Erreur lors de l'import par URL TikTok.");
+		} finally {
+			setTiktokUrlLoading(false);
 		}
 	};
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getFirebaseAdminAuth } from "@/lib/config/firebase-admin";
 import { sendEmail } from "@/lib/services/emailService";
 import { getVerificationEmailTemplate } from "@/lib/services/emailTemplates";
+import { getErrorCode, getErrorMessage } from "@/lib/utils/error";
 
 const FRONTEND_URL =
 	process.env.NEXT_PUBLIC_FRONTEND_URL ||
@@ -78,9 +79,9 @@ export async function POST(request: NextRequest) {
 			message: "Email envoyé avec succès",
 			messageId: result.messageId,
 		});
-	} catch (error: any) {
+	} catch (error) {
 		console.error("Erreur lors de l'envoi de l'email de vérification:", error);
-		const tooMany = error?.code === "auth/too-many-requests" || /TOO_MANY_ATTEMPTS/.test(error?.message || "");
+		const tooMany = getErrorCode(error) === "auth/too-many-requests" || /TOO_MANY_ATTEMPTS/.test(getErrorMessage(error) || "");
 		return NextResponse.json(
 			{
 				success: false,

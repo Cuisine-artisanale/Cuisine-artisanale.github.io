@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { Password } from '@/components/ui/Password/Password';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
+import { getErrorCode, getErrorMessage } from '@/lib/utils/error';
 import './login.css';
 
 type TabType = 'login' | 'signup';
@@ -107,12 +108,12 @@ function LoginContent() {
 				detail: 'Bienvenue !',
 				life: 3000
 			});
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Google sign in error:', error);
 			showToast({
 				severity: 'error',
 				summary: 'Erreur de connexion',
-				detail: error.message || 'Une erreur est survenue',
+				detail: getErrorMessage(error) || 'Une erreur est survenue',
 				life: 5000
 			});
 		} finally {
@@ -134,17 +135,17 @@ function LoginContent() {
 				detail: 'Bienvenue !',
 				life: 3000
 			});
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Email login error:', error);
 			let errorMessage = 'Une erreur est survenue';
 
-			if (error.code === 'auth/user-not-found') {
+			if (getErrorCode(error) === 'auth/user-not-found') {
 				errorMessage = 'Aucun compte avec cet email';
-			} else if (error.code === 'auth/wrong-password') {
+			} else if (getErrorCode(error) === 'auth/wrong-password') {
 				errorMessage = 'Mot de passe incorrect';
-			} else if (error.code === 'auth/invalid-email') {
+			} else if (getErrorCode(error) === 'auth/invalid-email') {
 				errorMessage = 'Email invalide';
-			} else if (error.code === 'auth/too-many-requests') {
+			} else if (getErrorCode(error) === 'auth/too-many-requests') {
 				errorMessage = 'Trop de tentatives. Réessayez plus tard';
 			}
 
@@ -177,15 +178,15 @@ function LoginContent() {
 			setTimeout(() => {
 				router.push('/verify-email');
 			}, 2000);
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Email signup error:', error);
 			let errorMessage = 'Une erreur est survenue';
 
-			if (error.code === 'auth/email-already-in-use') {
+			if (getErrorCode(error) === 'auth/email-already-in-use') {
 				errorMessage = 'Cet email est déjà utilisé';
-			} else if (error.code === 'auth/invalid-email') {
+			} else if (getErrorCode(error) === 'auth/invalid-email') {
 				errorMessage = 'Email invalide';
-			} else if (error.code === 'auth/weak-password') {
+			} else if (getErrorCode(error) === 'auth/weak-password') {
 				errorMessage = 'Mot de passe trop faible';
 			}
 

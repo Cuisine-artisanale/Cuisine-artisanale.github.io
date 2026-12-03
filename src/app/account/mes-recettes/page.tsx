@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getRecipeStats, type RecipeStats } from '@/lib/utils/recipe-stats';
 import './mes-recettes.css';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
@@ -21,25 +21,16 @@ interface RecetteInterface {
 }
 
 export default function MesRecettesPage() {
-	const [recettes, setRecettes] = useState<RecetteInterface[]>([]);
+	const [allRecettes, setAllRecettes] = useState<RecetteInterface[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [first, setFirst] = useState(0);
 	const [rows] = useState(9);
-	const [totalRecords, setTotalRecords] = useState(0);
 	const { user } = useAuth();
 	const router = useRouter();
 
-	useEffect(() => {
-		setFirst(0);
-		fetchRecettes(0);
-	}, [user]);
-
-	useEffect(() => {
-		fetchRecettes(first);
-	}, [first]);
-
-	const fetchRecettes = async (pageIndex: number) => {
+	// Toutes les recettes sont chargées une fois ; la pagination découpe la liste à l'affichage
+	const fetchRecettes = useCallback(async () => {
 		try {
 			setLoading(true);
 			setError(null);
@@ -75,17 +66,22 @@ export default function MesRecettesPage() {
 				} as RecetteInterface;
 			});
 
-			// Slice for pagination
-			const paginatedRecettes = allRecettesData.slice(pageIndex, pageIndex + rows);
-			setRecettes(paginatedRecettes);
-			setTotalRecords(allRecettesData.length);
+			setAllRecettes(allRecettesData);
 		} catch (error) {
 			console.error("Error getting recettes: ", error);
 			setError("Erreur lors du chargement des recettes");
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [user]);
+
+	useEffect(() => {
+		setFirst(0);
+		fetchRecettes();
+	}, [fetchRecettes]);
+
+	const recettes = allRecettes.slice(first, first + rows);
+	const totalRecords = allRecettes.length;
 
 	const handleCreateRecipe = () => {
 		router.push('/recettes/add-recipe');

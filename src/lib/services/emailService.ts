@@ -4,6 +4,7 @@
  */
 
 import { Resend } from "resend";
+import { getErrorMessage } from "@/lib/utils/error";
 
 const resend = process.env.RESEND_API_KEY
 	? new Resend(process.env.RESEND_API_KEY)
@@ -57,11 +58,11 @@ export async function sendEmail(options: EmailOptions): Promise<EmailResult> {
 			success: true,
 			messageId: data?.id,
 		};
-	} catch (error: any) {
+	} catch (error) {
 		console.error("Erreur lors de l'envoi de l'email:", error);
 		return {
 			success: false,
-			error: error.message || "Erreur inconnue lors de l'envoi",
+			error: getErrorMessage(error) || "Erreur inconnue lors de l'envoi",
 		};
 	}
 }

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getRecipeStats, type RecipeStats } from '@/lib/utils/recipe-stats';
 import './mes-favoris.css';
 import { doc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
@@ -20,31 +20,16 @@ interface RecetteInterface {
 }
 
 export default function MesFavorisPage() {
-	const [recettes, setRecettes] = useState<RecetteInterface[]>([]);
 	const [allRecettes, setAllRecettes] = useState<RecetteInterface[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [first, setFirst] = useState(0);
 	const [rows] = useState(9);
-	const [totalRecords, setTotalRecords] = useState(0);
 	const { user } = useAuth();
 	const router = useRouter();
 
-	useEffect(() => {
-		if (user) {
-			setFirst(0);
-			fetchRecettes(0);
-		}
-	}, [user]);
-
-	useEffect(() => {
-		if (allRecettes.length > 0) {
-			const paginatedRecettes = allRecettes.slice(first, first + rows);
-			setRecettes(paginatedRecettes);
-		}
-	}, [first, allRecettes]);
-
-	const fetchRecettes = async (pageIndex: number) => {
+	// Toutes les favorites sont chargées une fois ; la pagination découpe la liste à l'affichage
+	const fetchRecettes = useCallback(async () => {
 		try {
 			setLoading(true);
 			setError(null);
@@ -68,8 +53,6 @@ export default function MesFavorisPage() {
 
 			if (likedRecipesIds.length === 0) {
 				setAllRecettes([]);
-				setRecettes([]);
-				setTotalRecords(0);
 				return;
 			}
 
@@ -105,19 +88,23 @@ export default function MesFavorisPage() {
 			});
 
 			setAllRecettes(allRecettesData);
-			setTotalRecords(allRecettesData.length);
-
-			// Afficher la première page
-			const paginatedRecettes = allRecettesData.slice(pageIndex, pageIndex + rows);
-			setRecettes(paginatedRecettes);
-
 		} catch (error) {
 			console.error("Erreur lors du chargement des recettes favorites: ", error);
 			setError("Erreur lors du chargement des recettes favorites");
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [user]);
+
+	useEffect(() => {
+		if (user) {
+			setFirst(0);
+			fetchRecettes();
+		}
+	}, [user, fetchRecettes]);
+
+	const recettes = allRecettes.slice(first, first + rows);
+	const totalRecords = allRecettes.length;
 
 	const handleExploreRecipes = () => {
 		router.push('/recettes');

@@ -29,52 +29,40 @@ export default function IngredientsAdminPage() {
 	const { showToast } = useToast();
 	const { confirm, visible, dialogState, handleAccept, handleReject } = useConfirmDialog();
 
-	const handleFetchIngredients = () => {
-		try {
-			setLoading(true);
-			const ingredientsQuery = query(
-				collection(db, "ingredients"),
-				orderBy("name", "asc")
-			);
+	// Liste des ingrédients, mise à jour en direct
+	useEffect(() => {
+		setLoading(true);
+		const ingredientsQuery = query(
+			collection(db, "ingredients"),
+			orderBy("name", "asc")
+		);
 
-			const unsubscribe = onSnapshot(ingredientsQuery, (querySnapshot) => {
-				const ingredientsData: Ingredient[] = querySnapshot.docs.map((doc) => {
-					const data = doc.data();
-					return {
-						name: data.name,
-						price: data.price,
-						unit: data.unit,
-						id: doc.id,
-						createdAt: data.createdAt?.toDate(),
-						updatedAt: data.updatedAt?.toDate(),
-						inStock: data.inStock ?? true
-					} as Ingredient;
-				});
-
-				setIngredients(ingredientsData);
-				setLoading(false);
-			}, (error) => {
-				console.error("Error getting ingredients:", error);
-				showToast({
-					severity: 'error',
-					summary: toastMessages.error.default,
-					detail: 'Impossible de charger les ingrédients'
-				});
-				setLoading(false);
+		return onSnapshot(ingredientsQuery, (querySnapshot) => {
+			const ingredientsData: Ingredient[] = querySnapshot.docs.map((doc) => {
+				const data = doc.data();
+				return {
+					name: data.name,
+					price: data.price,
+					unit: data.unit,
+					id: doc.id,
+					createdAt: data.createdAt?.toDate(),
+					updatedAt: data.updatedAt?.toDate(),
+					inStock: data.inStock ?? true
+				} as Ingredient;
 			});
 
-			return unsubscribe;
-		} catch (error) {
-			console.error("Error in handleFetchIngredients:", error);
+			setIngredients(ingredientsData);
 			setLoading(false);
-			return () => {};
-		}
-	};
-
-	useEffect(() => {
-		const unsubscribe = handleFetchIngredients();
-		return () => unsubscribe();
-	}, []);
+		}, (error) => {
+			console.error("Error getting ingredients:", error);
+			showToast({
+				severity: 'error',
+				summary: toastMessages.error.default,
+				detail: 'Impossible de charger les ingrédients'
+			});
+			setLoading(false);
+		});
+	}, [showToast]);
 
 	const confirmDelete = (ingredientId: string, name: string) => {
 		confirm({
@@ -120,7 +108,7 @@ export default function IngredientsAdminPage() {
 		if (!editingCell) return;
 
 		try {
-			const updateData: any = {
+			const updateData: Record<string, string | number | Date> = {
 				updatedAt: new Date()
 			};
 

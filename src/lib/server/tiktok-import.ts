@@ -421,13 +421,13 @@ async function fetchGeminiAvailableModels(apiVersion: string, apiKey: string) {
 		const models = Array.isArray(data?.models) ? data.models : [];
 
 		return models
-			.filter((model: any) => {
+			.filter((model: { supportedGenerationMethods?: unknown }) => {
 				const methods = Array.isArray(model?.supportedGenerationMethods)
 					? model.supportedGenerationMethods
 					: [];
 				return methods.includes('generateContent');
 			})
-			.map((model: any) => String(model?.name || '').replace(/^models\//, '').trim())
+			.map((model: { name?: unknown }) => String(model?.name || '').replace(/^models\//, '').trim())
 			.filter(Boolean);
 	} catch {
 		return [];
@@ -541,7 +541,7 @@ async function enrichRecipeWithAi(caption: string): Promise<{
 						const geminiData = await geminiResponse.json();
 						const geminiContent =
 							geminiData?.candidates?.[0]?.content?.parts
-								?.map((part: any) => part?.text || '')
+								?.map((part: { text?: string }) => part?.text || '')
 								.join('\n')
 								.trim() || '';
 

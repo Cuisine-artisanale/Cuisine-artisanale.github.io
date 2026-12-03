@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import './UserStats.css';
 import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/config/firebase';
@@ -24,13 +24,7 @@ const UserStats: React.FC<UserStatsProps> = ({ userId, isPublicProfile = false }
 	const [stats, setStats] = useState<UserStatsData | null>(null);
 	const [loading, setLoading] = useState(true);
 
-	useEffect(() => {
-	if (userId) {
-	  fetchUserStats();
-	}
-	}, [userId]);
-
-	const fetchUserStats = async () => {
+	const fetchUserStats = useCallback(async () => {
 	if (!userId) return;
 
 	try {
@@ -92,7 +86,13 @@ const UserStats: React.FC<UserStatsProps> = ({ userId, isPublicProfile = false }
 	} finally {
 	  setLoading(false);
 	}
-	};
+	}, [userId, isPublicProfile]);
+
+	useEffect(() => {
+		if (userId) {
+			fetchUserStats();
+		}
+	}, [userId, fetchUserStats]);
 
 	return (
 	<div className="user-stats-grid">

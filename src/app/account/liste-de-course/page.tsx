@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import './liste-de-course.css';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
@@ -29,15 +29,8 @@ export default function ListeDeCoursePage() {
 	const [newItemQuantity, setNewItemQuantity] = useState('');
 	const [newItemUnit, setNewItemUnit] = useState('');
 	const [showAddDialog, setShowAddDialog] = useState(false);
-	const [editingItem, setEditingItem] = useState<ShoppingListItem | null>(null);
 
-	useEffect(() => {
-		if (user) {
-			fetchShoppingList();
-		}
-	}, [user]);
-
-	const fetchShoppingList = async () => {
+	const fetchShoppingList = useCallback(async () => {
 		try {
 			setLoading(true);
 			setError(null);
@@ -62,7 +55,13 @@ export default function ListeDeCoursePage() {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [user, showToast]);
+
+	useEffect(() => {
+		if (user) {
+			fetchShoppingList();
+		}
+	}, [user, fetchShoppingList]);
 
 	// Les modifications s'affichent tout de suite : hors ligne, Firestore les applique sur l'appareil
 	// mais ne confirme l'écriture qu'au retour du réseau (attendre bloquerait la liste en magasin)

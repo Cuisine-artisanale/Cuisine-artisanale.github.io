@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
 				? "Inscription réussie ! Vérifiez votre email pour le message de bienvenue."
 				: "Vous êtes déjà inscrit(e) ! Votre abonnement a été réactivé.",
 		});
-	} catch (error: any) {
+	} catch (error) {
 		console.error("Erreur lors de l'inscription à la newsletter:", error);
 		return NextResponse.json(
 			{

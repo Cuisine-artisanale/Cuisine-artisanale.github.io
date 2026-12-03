@@ -6,6 +6,7 @@ import { signOut } from 'firebase/auth';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 import { InputText } from 'primereact/inputtext';
+import { getErrorCode } from '@/lib/utils/error';
 import './delete-account.css';
 
 export default function DeleteAccount() {
@@ -69,11 +70,11 @@ export default function DeleteAccount() {
 			setTimeout(() => {
 				router.push('/');
 			}, 2000);
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Delete account error:', error);
 			let errorMessage = 'Une erreur est survenue';
 
-			if (error.code === 'requires-recent-login') {
+			if (getErrorCode(error) === 'requires-recent-login') {
 				errorMessage = 'Pour supprimer votre compte, vous devez vous reconnecter récemment. Déconnectez-vous et reconnectez-vous avant de réessayer.';
 			}
 

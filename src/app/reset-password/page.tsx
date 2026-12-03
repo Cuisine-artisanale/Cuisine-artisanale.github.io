@@ -5,6 +5,7 @@ import { confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
 import { Password } from '@/components/ui/Password/Password';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { auth } from '@/lib/config/firebase';
+import { getErrorCode } from '@/lib/utils/error';
 import './reset-password.css';
 
 function ResetPasswordContent() {
@@ -93,12 +94,12 @@ function ResetPasswordContent() {
 			setTimeout(() => {
 				router.push('/login');
 			}, 3000);
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Reset password error:', error);
 			setError(
-				error?.code === 'auth/weak-password'
+				getErrorCode(error) === 'auth/weak-password'
 					? 'Le mot de passe est trop faible'
-					: error?.code === 'auth/expired-action-code' || error?.code === 'auth/invalid-action-code'
+					: getErrorCode(error) === 'auth/expired-action-code' || getErrorCode(error) === 'auth/invalid-action-code'
 						? 'Le lien a expiré. Veuillez demander un nouveau lien.'
 						: 'Une erreur est survenue lors de la réinitialisation'
 			);

@@ -182,3 +182,12 @@
 .recettes_section .recettes-heading ~ .recettes-heading {
 	margin-top: 1rem;
 }
+
+/* Recherche sans résultat ou en échec */
+.recettes_section .recettes-empty {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 2rem 1rem;
+	text-align: center;
+	color: var(--text-color-secondary);
+}

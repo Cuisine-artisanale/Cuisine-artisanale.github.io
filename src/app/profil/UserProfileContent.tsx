@@ -1,5 +1,7 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
+import Image from 'next/image';
+import { isOptimizableImage } from '@/lib/utils/image';
 import { getRecipeStats, type RecipeStats } from '@/lib/utils/recipe-stats';
 import './user-profile.css';
 import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
@@ -31,32 +33,13 @@ interface UserProfileContentProps {
 
 export default function UserProfileContent({ userId }: UserProfileContentProps) {
 	const [user, setUser] = useState<UserData | null>(null);
-	const [recipes, setRecipes] = useState<RecetteInterface[]>([]);
+	const [allRecipes, setAllRecipes] = useState<RecetteInterface[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [first, setFirst] = useState(0);
 	const [rows] = useState(10);
-	const [totalRecords, setTotalRecords] = useState(0);
 
-	useEffect(() => {
-		if (userId) {
-			setLoading(true);
-			setError(null);
-			fetchUserProfile();
-			fetchUserRecipes(0);
-		} else {
-			setError('Aucun utilisateur spécifié');
-			setLoading(false);
-		}
-	}, [userId]);
-
-	useEffect(() => {
-		if (userId) {
-			fetchUserRecipes(first);
-		}
-	}, [first, userId]);
-
-	const fetchUserProfile = async () => {
+	const fetchUserProfile = useCallback(async () => {
 		if (!userId) {
 			setError('Aucun utilisateur spécifié');
 			setLoading(false);
@@ -91,23 +74,14 @@ export default function UserProfileContent({ userId }: UserProfileContentProps) 
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [userId]);
 
-	const fetchUserRecipes = async (pageIndex: number) => {
+	// Toutes les recettes de l'auteur sont chargées une fois ; la pagination découpe la liste à l'affichage
+	const fetchUserRecipes = useCallback(async () => {
 		if (!userId) return;
 
 		try {
 			const recipesCollection = collection(db, 'recipes');
-
-			if (pageIndex === 0) {
-				const countQuery = query(
-					recipesCollection,
-					where('createdBy', '==', userId)
-				);
-				const countSnapshot = await getDocs(countQuery);
-				setTotalRecords(countSnapshot.size);
-			}
-
 			const allRecettesQuery = query(
 				recipesCollection,
 				where('createdBy', '==', userId)
@@ -128,13 +102,28 @@ export default function UserProfileContent({ userId }: UserProfileContentProps) 
 				} as RecetteInterface;
 			});
 
-			const paginatedRecettes = allRecettesData.slice(pageIndex, pageIndex + rows);
-			setRecipes(paginatedRecettes);
+			setAllRecipes(allRecettesData);
 		} catch (error) {
 			console.error('Error fetching recipes:', error);
 			setError('Erreur lors du chargement des recettes');
 		}
-	};
+	}, [userId]);
+
+	useEffect(() => {
+		if (userId) {
+			setLoading(true);
+			setError(null);
+			setFirst(0);
+			fetchUserProfile();
+			fetchUserRecipes();
+		} else {
+			setError('Aucun utilisateur spécifié');
+			setLoading(false);
+		}
+	}, [userId, fetchUserProfile, fetchUserRecipes]);
+
+	const recipes = allRecipes.slice(first, first + rows);
+	const totalRecords = allRecipes.length;
 
 	const handlePageChange = (newFirst: number) => {
 		setFirst(newFirst);
@@ -179,10 +168,13 @@ export default function UserProfileContent({ userId }: UserProfileContentProps) 
 				<div className="profile-header">
 					<div className="profile-info">
 						{user.photoURL ? (
-							<img
+							<Image
 								src={user.photoURL}
 								alt={user.displayName}
 								className="user-avatar"
+								width={80}
+								height={80}
+								unoptimized={!isOptimizableImage(user.photoURL)}
 							/>
 						) : (
 							<div

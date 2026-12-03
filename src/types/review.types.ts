@@ -2,6 +2,8 @@
  * Types liés aux reviews/avis
  */
 
+import type { FirestoreDate } from './common.types';
+
 import { Timestamp } from 'firebase/firestore';
 
 export interface Review {
@@ -11,7 +13,7 @@ export interface Review {
 	recipeId: string;
 	rating: number;
 	comment: string;
-	createdAt: Date | Timestamp | any;
+	createdAt: FirestoreDate;
 }
 
 export interface ReviewData {

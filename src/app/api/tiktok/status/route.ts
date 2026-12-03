@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdminAuth, getFirebaseAdminDb } from '@/lib/config/firebase-admin';
+import { getErrorMessage } from '@/lib/utils/error';
 
 async function getAuthenticatedUid(request: NextRequest) {
 	const authorization = request.headers.get('authorization');
@@ -41,11 +42,11 @@ export async function GET(request: NextRequest) {
 			lastImportedCount:
 				typeof importData.lastImportedCount === 'number' ? importData.lastImportedCount : null,
 		});
-	} catch (error: any) {
+	} catch (error) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error?.message || 'Impossible de récupérer le statut TikTok',
+				error: getErrorMessage(error) || 'Impossible de récupérer le statut TikTok',
 			},
 			{ status: 401 },
 		);

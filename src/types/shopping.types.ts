@@ -2,6 +2,8 @@
  * Types liés à la liste de course et aux recettes à faire
  */
 
+import type { FirestoreDate } from './common.types';
+
 
 /**
  * Élément de la liste de course
@@ -16,7 +18,7 @@ export interface ShoppingListItem {
 	checked: boolean;
 	recipeId?: string; // ID de la recette d'origine (optionnel)
 	recipeTitle?: string; // Titre de la recette d'origine (optionnel)
-	createdAt: Date | any;
+	createdAt: FirestoreDate;
 }
 
 /**
@@ -26,8 +28,8 @@ export interface ShoppingList {
 	id: string;
 	userId: string;
 	items: ShoppingListItem[];
-	createdAt: Date | any;
-	updatedAt: Date | any;
+	createdAt: FirestoreDate;
+	updatedAt: FirestoreDate;
 }
 
 /**
@@ -39,7 +41,7 @@ export interface RecipeToDo {
 	recipeId: string;
 	recipeTitle: string;
 	recipeImage?: string;
-	addedAt: Date | any;
+	addedAt: FirestoreDate;
 	ingredientsAddedToShoppingList: boolean; // Indique si les ingrédients ont été ajoutés à la liste
 }
 

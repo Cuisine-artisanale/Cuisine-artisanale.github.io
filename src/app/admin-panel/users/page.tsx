@@ -1,5 +1,7 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
+import { isOptimizableImage } from '@/lib/utils/image';
 import './users-admin.css';
 import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/config/firebase';
@@ -37,7 +39,7 @@ export default function UsersAdminPage() {
 		{ label: 'Administrateur', value: 'admin' }
 	];
 
-	const fetchUsers = async () => {
+	const fetchUsers = useCallback(async () => {
 		try {
 			setLoading(true);
 			// Le compteur d'imports ne doit pas empêcher d'afficher la liste s'il est illisible
@@ -73,11 +75,11 @@ export default function UsersAdminPage() {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [showToast]);
 
 	useEffect(() => {
 		fetchUsers();
-	}, []);
+	}, [fetchUsers]);
 
 	const confirmDelete = (userId: string, email: string) => {
 		confirm({
@@ -225,7 +227,13 @@ export default function UsersAdminPage() {
 									<td>
 										<div className="user-avatar">
 											{user.photoURL ? (
-												<img src={user.photoURL} alt={user.displayName || 'User'} />
+												<Image
+													src={user.photoURL}
+													alt={user.displayName || 'User'}
+													width={40}
+													height={40}
+													unoptimized={!isOptimizableImage(user.photoURL)}
+												/>
 											) : (
 												<div className="user-avatar-placeholder">
 													<i className="pi pi-user" />

@@ -14,12 +14,14 @@ import { useToast } from '@/contexts/ToastContext/ToastContext';
 import AddUnitForm from '@/components/features/AddUnitForm/AddUnitForm';
 import { useUnits } from '@/hooks/useUnits';
 import { selectableUnits, unitOptionLabel, type UnitDef } from '@/lib/utils/units';
+import type { Ingredient } from '@/types';
 
 interface AddIngredientFormProps {
 	visible: boolean;
 	onHide: () => void;
 	initialName?: string;
-	onIngredientCreated?: (ingredientId: any) => void;
+	/** Reçoit la fiche créée (id, nom, prix, unité) */
+	onIngredientCreated?: (ingredient: Ingredient & { price: number | null }) => void;
 }
 
 const AddIngredientForm: React.FC<AddIngredientFormProps> = ({ visible, onHide, initialName, onIngredientCreated }) => {

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "@/lib/config/firebase-app";
 import { loadFirestore } from "@/lib/config/firestore-lazy";
 import { trackEvent } from "@/lib/analytics/track";
+import { getErrorCode, getErrorMessage } from "@/lib/utils/error";
 import {
 	User,
 	onAuthStateChanged,
@@ -101,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 	  setDisplayName(displayNameFromFirestore);
 	} catch (err) {
 	  console.error("Error refreshing user data:", err);
-	  setError(err instanceof Error ? err.message : "Error refreshing user data");
+	  setError(err instanceof Error ? getErrorMessage(err) : "Error refreshing user data");
 	}
 	};
 
@@ -131,7 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		}
 	  } catch (err) {
 		console.error("Error in auth state change:", err);
-		setError(err instanceof Error ? err.message : "An error occurred");
+		setError(err instanceof Error ? getErrorMessage(err) : "An error occurred");
 	  } finally {
 		setLoading(false);
 	  }
@@ -157,7 +158,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 			window.location.href = "/";
 		} catch (err) {
 			console.error("Error signing out:", err);
-			setError(err instanceof Error ? err.message : "Error signing out");
+			setError(err instanceof Error ? getErrorMessage(err) : "Error signing out");
 		}
 	};
 
@@ -178,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 	  }
 	} catch (err) {
 	  console.error("Error signing in with Google:", err);
-	  setError(err instanceof Error ? err.message : "Error signing in with Google");
+	  setError(err instanceof Error ? getErrorMessage(err) : "Error signing in with Google");
 	  throw err;
 	}
 	};
@@ -198,9 +199,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		setRole(userRole);
 	  }
 
-	} catch (err: any) {
+	} catch (err) {
 	  console.error("Error signing in with email:", err);
-	  setError(err.message || "Error signing in with email");
+	  setError(getErrorMessage(err) || "Error signing in with email");
 	  throw err;
 	}
 	};
@@ -240,20 +241,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 			throw new Error(responseData.error || responseData.message || 'Erreur lors de l\'envoi de l\'email');
 		  }
 
-		} catch (emailError: any) {
+		} catch (emailError) {
 		  console.error("❌ Erreur lors de l'envoi de l'email de vérification:", emailError);
-		  console.error("❌ Détails de l'erreur:", {
-			message: emailError.message,
-			stack: emailError.stack,
-			response: emailError.response
-		  });
 
 		  // Si l'envoi d'email échoue, on continue quand même pour créer l'utilisateur
 		  // L'utilisateur pourra demander un renvoi d'email plus tard
-		  if (emailError.message?.includes('Trop de demandes') || emailError.message?.includes('too-many-requests')) {
+		  if (getErrorMessage(emailError).includes('Trop de demandes') || getErrorMessage(emailError).includes('too-many-requests')) {
 			throw new Error('Trop de demandes. Veuillez réessayer dans quelques minutes.');
 		  }
-		  throw new Error(emailError.message || 'Erreur lors de l\'envoi de l\'email de vérification. Veuillez réessayer.');
+		  throw new Error(getErrorMessage(emailError) || 'Erreur lors de l\'envoi de l\'email de vérification. Veuillez réessayer.');
 		}
 	  }
 
@@ -262,11 +258,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 	  await createUserInFirestore(result.user.uid, email, displayName, !REQUIRE_EMAIL_VERIFICATION);
 
 	  // L'utilisateur reste connecté ; l'accès aux pages protégées dépend de la vérification de l'email
-	} catch (err: any) {
+	} catch (err) {
 	  console.error("❌ Error signing up with email:", err);
-	  console.error("Error code:", err.code);
-	  console.error("Error message:", err.message);
-	  setError(err.message || "Error signing up with email");
+	  console.error("Error code:", getErrorCode(err));
+	  console.error("Error message:", getErrorMessage(err));
+	  setError(getErrorMessage(err) || "Error signing up with email");
 	  throw err;
 	}
 	};

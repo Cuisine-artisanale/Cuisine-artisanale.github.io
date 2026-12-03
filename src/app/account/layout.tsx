@@ -1,5 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
+import Image from "next/image";
+import { isOptimizableImage } from "@/lib/utils/image";
 import React from 'react';
 import './account.css';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
@@ -59,10 +61,13 @@ export default function AccountSectionLayout({ children }: { children: ReactNode
 				<div className="panel-left">
 					<div className="user-profile">
 						{user.photoURL ? (
-							<img
+							<Image
 								src={user.photoURL}
 								alt={user.displayName || "Avatar"}
 								className="user-avatar"
+								width={80}
+								height={80}
+								unoptimized={!isOptimizableImage(user.photoURL)}
 							/>
 						) : (
 							<div

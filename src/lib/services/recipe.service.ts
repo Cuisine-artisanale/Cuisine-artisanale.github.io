@@ -247,18 +247,17 @@ export const getPersonalizedRecommendations = async (userId: string, limit_count
 		score += (Number(recipeData.likesCount) || 0) * 0.5;
 
 		return {
-		  id: recipeDoc.id,
-		  ...recipeData,
+		  recipe: { id: recipeDoc.id, ...recipeData },
 		  score
 		};
 	});
 
 	// Filtrer les recettes déjà aimées, trier par score et limiter
 	return scoredRecipes
-	  .filter(recipe => !likedRecipeIds.includes(recipe.id))
+	  .filter(({ recipe }) => !likedRecipeIds.includes(recipe.id))
 	  .sort((a, b) => b.score - a.score)
 	  .slice(0, limit_count)
-	  .map(({ score, ...recipe }) => recipe); // Retirer le score
+	  .map(({ recipe }) => recipe); // Le score ne sert qu'au tri
 
 	} catch (error) {
 	console.error("Error fetching personalized recommendations: ", error);

@@ -2,9 +2,11 @@
  * Types liés aux utilisateurs
  */
 
+import type { FirestoreDate } from './common.types';
+
 export interface RecipeToDoItem {
 	recipeId: string;
-	addedAt: Date | any;
+	addedAt: FirestoreDate;
 }
 
 export interface User {
@@ -13,7 +15,7 @@ export interface User {
 	displayName?: string;
 	photoURL?: string;
 	role?: 'user' | 'admin';
-	createdAt?: Date | any;
+	createdAt?: FirestoreDate;
 	emailVerified?: boolean;
 	recipesToDo?: RecipeToDoItem[]; // Array d'objets avec recipeId et addedAt
 }

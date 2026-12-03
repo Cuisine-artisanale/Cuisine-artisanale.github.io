@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirebaseAdminDb } from '@/lib/config/firebase-admin';
+import { getErrorMessage } from '@/lib/utils/error';
 import {
 	computeExpiresAt,
 	encryptToken,
@@ -78,10 +79,10 @@ export async function GET(request: NextRequest) {
 		const response = NextResponse.redirect(redirectUrl);
 		response.cookies.delete('tiktok_pkce_verifier');
 		return response;
-	} catch (error: any) {
+	} catch (error) {
 		const safeReturnTo = '/profil';
 		const redirectUrl = `${frontendBaseUrl}${safeReturnTo}?tiktok=error&message=${encodeURIComponent(
-			error?.message || 'Erreur de connexion TikTok',
+			getErrorMessage(error) || 'Erreur de connexion TikTok',
 		)}`;
 		const response = NextResponse.redirect(redirectUrl);
 		response.cookies.delete('tiktok_pkce_verifier');

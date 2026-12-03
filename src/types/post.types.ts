@@ -2,11 +2,13 @@
  * Types liés aux posts/actualités
  */
 
+import type { FirestoreDate } from './common.types';
+
 export interface Post {
 	id: string;
 	title: string;
 	content: string;
-	createdAt: Date | string | any;
+	createdAt: FirestoreDate;
 	userName: string;
 	userId?: string;
 	likes?: string[];
@@ -19,7 +21,7 @@ export interface PostData {
 	content: string;
 	userName: string;
 	userId?: string;
-	createdAt?: Date | any;
+	createdAt?: FirestoreDate;
 	visible?: boolean;
 }
 

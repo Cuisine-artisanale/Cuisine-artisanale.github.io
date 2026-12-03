@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFirebaseAdminAuth } from '@/lib/config/firebase-admin';
 import { sendEmail } from '@/lib/services/emailService';
 import { checkRateLimit, getClientIp } from '@/lib/server/rate-limit';
+import { getErrorCode } from '@/lib/utils/error';
 
 const FRONTEND_URL =
 	process.env.NEXT_PUBLIC_FRONTEND_URL ||
@@ -168,8 +169,8 @@ export async function POST(request: NextRequest) {
 			console.error('Erreur Resend (reset password):', result.error);
 			return NextResponse.json({ success: false, error: "Erreur lors de l'envoi de l'email" }, { status: 500 });
 		}
-	} catch (error: any) {
-		if (error?.code === 'auth/user-not-found' || error?.code === 'auth/email-not-found') {
+	} catch (error) {
+		if (getErrorCode(error) === 'auth/user-not-found' || getErrorCode(error) === 'auth/email-not-found') {
 			// Ne pas révéler si le compte existe
 			return NextResponse.json({ success: true });
 		}

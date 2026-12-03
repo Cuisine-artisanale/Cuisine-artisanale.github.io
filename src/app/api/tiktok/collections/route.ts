@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirebaseAdminAuth, getFirebaseAdminDb } from '@/lib/config/firebase-admin';
+import { getErrorMessage } from '@/lib/utils/error';
 import {
 	computeExpiresAt,
 	decryptToken,
@@ -95,11 +96,11 @@ export async function GET(request: NextRequest) {
 			success: true,
 			collections: Array.from(map.values()),
 		});
-	} catch (error: any) {
+	} catch (error) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error?.message || 'Impossible de récupérer les collections TikTok',
+				error: getErrorMessage(error) || 'Impossible de récupérer les collections TikTok',
 			},
 			{ status: 500 },
 		);

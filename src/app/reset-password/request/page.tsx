@@ -51,7 +51,7 @@ export default function ResetPasswordRequest() {
 				detail: 'Si un compte existe pour cette adresse, un email de réinitialisation vient d\'être envoyé.',
 				life: 5000
 			});
-		} catch (error: any) {
+		} catch (error) {
 			console.error('Reset password error:', error);
 			const errorMessage = 'Une erreur est survenue lors de l\'envoi de l\'email';
 

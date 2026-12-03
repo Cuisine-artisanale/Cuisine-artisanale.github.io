@@ -37,57 +37,45 @@ export default function UnitsAdminPage() {
 	const { showToast } = useToast();
 	const { confirm, visible, dialogState, handleAccept, handleReject } = useConfirmDialog();
 
-	const handleFetchUnits = () => {
-		try {
-			setLoading(true);
-			const unitsQuery = query(
-				collection(db, "units"),
-				orderBy("name", "asc")
-			);
+	// Liste des unités, mise à jour en direct
+	useEffect(() => {
+		setLoading(true);
+		const unitsQuery = query(
+			collection(db, "units"),
+			orderBy("name", "asc")
+		);
 
-			const unsubscribe = onSnapshot(unitsQuery, (querySnapshot) => {
-				const unitsData: Unit[] = querySnapshot.docs.map((doc) => {
-					const data = doc.data();
-					return {
-						id: doc.id,
-						name: data.name || '',
-						plural: data.plural || '',
-						abbreviation: data.abbreviation || '',
-						type: (data.type as UnitType) || 'other',
-						toBase: typeof data.toBase === 'number' ? data.toBase : undefined,
-						aliases: Array.isArray(data.aliases) ? data.aliases.join(', ') : '',
-						replacedBy: data.replacedBy,
-						createdBy: data.createdBy,
-						createdAt: data.createdAt?.toDate(),
-						updatedAt: data.updatedAt?.toDate(),
-						isActive: data.isActive ?? true
-					} as Unit;
-				});
-
-				setUnits(unitsData);
-				setLoading(false);
-			}, (error) => {
-				console.error("Error getting units:", error);
-				showToast({
-					severity: 'error',
-					summary: toastMessages.error.default,
-					detail: 'Impossible de charger les unités'
-				});
-				setLoading(false);
+		return onSnapshot(unitsQuery, (querySnapshot) => {
+			const unitsData: Unit[] = querySnapshot.docs.map((doc) => {
+				const data = doc.data();
+				return {
+					id: doc.id,
+					name: data.name || '',
+					plural: data.plural || '',
+					abbreviation: data.abbreviation || '',
+					type: (data.type as UnitType) || 'other',
+					toBase: typeof data.toBase === 'number' ? data.toBase : undefined,
+					aliases: Array.isArray(data.aliases) ? data.aliases.join(', ') : '',
+					replacedBy: data.replacedBy,
+					createdBy: data.createdBy,
+					createdAt: data.createdAt?.toDate(),
+					updatedAt: data.updatedAt?.toDate(),
+					isActive: data.isActive ?? true
+				} as Unit;
 			});
 
-			return unsubscribe;
-		} catch (error) {
-			console.error("Error in handleFetchUnits:", error);
+			setUnits(unitsData);
 			setLoading(false);
-			return () => {};
-		}
-	};
-
-	useEffect(() => {
-		const unsubscribe = handleFetchUnits();
-		return () => unsubscribe();
-	}, []);
+		}, (error) => {
+			console.error("Error getting units:", error);
+			showToast({
+				severity: 'error',
+				summary: toastMessages.error.default,
+				detail: 'Impossible de charger les unités'
+			});
+			setLoading(false);
+		});
+	}, [showToast]);
 
 	const confirmDelete = (unitId: string, name: string) => {
 		confirm({

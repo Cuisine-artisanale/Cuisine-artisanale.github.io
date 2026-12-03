@@ -57,9 +57,9 @@ export const shareRecipe = async (options: ShareOptions): Promise<void> => {
 		url: shareUrl,
 	  });
 	  return;
-	} catch (error: any) {
+	} catch (error) {
 	  // L'utilisateur a annulé le partage
-	  if (error.name !== "AbortError") {
+	  if (!(error instanceof Error && error.name === "AbortError")) {
 		console.error("Erreur lors du partage:", error);
 	  }
 	}
