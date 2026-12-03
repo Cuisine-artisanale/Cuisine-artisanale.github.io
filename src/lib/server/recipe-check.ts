@@ -66,7 +66,7 @@ Renvoie le brouillon corrigé :
 - servings : nombre de personnes, 0 si inconnu. Temps en minutes.
 
 Dans « corrections », décris chaque modification en une courte phrase (ex. « Quantité de farine corrigée : 250 g au lieu de 25 g »). Liste vide si rien n'a changé.
-Dans « warnings », signale en une courte phrase ce que l'utilisateur devrait vérifier car le texte source ne permet pas de trancher (quantité manquante, temps de cuisson absent…). Trois points au maximum, liste vide si tout est clair.`;
+Dans « warnings », signale en une courte phrase uniquement une information utile à la recette qui manque ou se contredit dans le texte source et que l'utilisateur doit compléter : quantité absente pour un ingrédient qui en demande une, temps de cuisson absent alors que les étapes comportent une cuisson, étapes contradictoires. Ne signale pas les précisions de détail que le texte n'a pas besoin de donner (taille ou calibre des œufs, variété ou marque d'un produit, ingrédient compté sans unité comme « 4 œufs », « sel, poivre » sans quantité). Trois points au maximum ; liste vide dans le doute ou si rien d'important ne manque.`;
 
 let client: Anthropic | null = null;
 
