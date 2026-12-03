@@ -243,3 +243,36 @@
 		gap: 1.5rem;
 	}
 }
+
+.collection-suggestions {
+	margin-top: 3rem;
+	padding-top: 2rem;
+	border-top: 1px solid var(--surface-border);
+}
+
+.collection-suggestions h3 {
+	margin: 0 0 0.25rem;
+	color: var(--text-color);
+}
+
+.collection-suggestions-intro {
+	margin: 0 0 1.5rem;
+	color: var(--text-color-secondary);
+}
+
+.collection-suggestion-match {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	margin: 0.25rem 0;
+	font-size: 0.9rem;
+}
+
+.collection-suggestion-missing {
+	font-weight: 600;
+	color: var(--primary-color);
+}
+
+.collection-suggestion-shared {
+	color: var(--text-color-secondary);
+}

@@ -23,8 +23,9 @@ import { addIngredientsToShoppingList } from '@/lib/services/shopping.service';
 import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
 import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
-import { COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
+import { COLLECTION_MAX_RECIPES, COLLECTION_NAME_MAX, type RecipeCollection } from '@/types/collection.types';
 import type { Recipe } from '@/types';
+import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import '../collections.css';
 
 type State =
@@ -45,6 +46,8 @@ export default function CollectionDetailPage() {
 	const [state, setState] = useState<State>({ status: 'loading' });
 	const [editingName, setEditingName] = useState<string | null>(null);
 	const [addingToList, setAddingToList] = useState(false);
+	const [suggestions, setSuggestions] = useState<CollectionSuggestion[] | null>(null);
+	const [addingSuggestionId, setAddingSuggestionId] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!uid || !collectionId) return;
@@ -74,6 +77,25 @@ export default function CollectionDetailPage() {
 
 	const recipes = state.status === 'ready' ? state.recipes : null;
 	const overview = useMemo(() => (recipes ? getIngredientOverview(recipes, index) : null), [recipes, index]);
+
+	// Suggestions recalculées à chaque ajout ou retrait de recette
+	const recipeIdsKey = recipes ? recipes.map((r) => r.id).join(',') : '';
+	useEffect(() => {
+		if (!recipeIdsKey) {
+			setSuggestions(recipes ? [] : null);
+			return;
+		}
+		let cancelled = false;
+		fetch(`/api/collections/suggestions?ids=${encodeURIComponent(recipeIdsKey)}`)
+			.then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+			.then((data: { suggestions: CollectionSuggestion[] }) => { if (!cancelled) setSuggestions(data.suggestions); })
+			.catch((error) => {
+				console.error('Suggestions indisponibles :', error);
+				if (!cancelled) setSuggestions([]);
+			});
+		return () => { cancelled = true; };
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- seule la liste des identifiants compte
+	}, [recipeIdsKey]);
 
 	if (state.status === 'loading') {
 		return (
@@ -155,6 +177,32 @@ export default function CollectionDetailPage() {
 		} catch (error) {
 			console.error('Recette non retirée :', error);
 			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible de retirer la recette' });
+		}
+	};
+
+	const handleAddSuggestion = async (recipeId: string) => {
+		if (!uid) return;
+		if (collection.recipeIds.length >= COLLECTION_MAX_RECIPES) {
+			showToast({
+				severity: 'warn',
+				summary: 'Collection pleine',
+				detail: `Une collection contient au plus ${COLLECTION_MAX_RECIPES} recettes`
+			});
+			return;
+		}
+		setAddingSuggestionId(recipeId);
+		try {
+			const [, snapshot] = await Promise.all([
+				setRecipeInCollection(uid, collection.id, recipeId, true),
+				getDoc(doc(db, 'recipes', recipeId))
+			]);
+			const added = snapshot.exists() ? [{ ...(snapshot.data() as Recipe), id: snapshot.id }] : [];
+			updateCollection({ recipeIds: [...collection.recipeIds, recipeId] }, [...state.recipes, ...added]);
+		} catch (error) {
+			console.error('Suggestion non ajoutée :', error);
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter la recette' });
+		} finally {
+			setAddingSuggestionId(null);
 		}
 	};
 
@@ -300,6 +348,50 @@ export default function CollectionDetailPage() {
 								</div>
 							))}
 						</div>
+
+						{suggestions && suggestions.length > 0 && (
+							<section className="collection-suggestions" aria-labelledby="collection-suggestions-title">
+								<h3 id="collection-suggestions-title">Avec ce que vous avez déjà</h3>
+								<p className="collection-suggestions-intro">
+									Ces recettes réutilisent les ingrédients de la collection : peu de choses à acheter en plus.
+								</p>
+								<div className="recipes-grid">
+									{suggestions.map((s) => (
+										<div key={s.recetteId} className="recipe-card-wrapper">
+											<Recette
+												recetteId={s.recetteId}
+												title={s.title}
+												type={s.type}
+												images={s.images}
+												position={s.position}
+												url={s.url}
+												stats={s.stats}
+												time={s.time}
+											/>
+											<p className="collection-suggestion-match">
+												<span className="collection-suggestion-missing">
+													{s.missingCount === 0
+														? 'Rien à acheter en plus'
+														: `+${s.missingCount} ingrédient${s.missingCount > 1 ? 's' : ''} à acheter`}
+												</span>
+												<span className="collection-suggestion-shared">
+													Déjà prévu : {s.sharedIngredients.join(', ')}
+												</span>
+											</p>
+											<Button
+												label="Ajouter à la collection"
+												icon="pi pi-plus"
+												size="small"
+												outlined
+												loading={addingSuggestionId === s.recetteId}
+												disabled={addingSuggestionId !== null}
+												onClick={() => handleAddSuggestion(s.recetteId)}
+											/>
+										</div>
+									))}
+								</div>
+							</section>
+						)}
 					</>
 				)}
 			</div>

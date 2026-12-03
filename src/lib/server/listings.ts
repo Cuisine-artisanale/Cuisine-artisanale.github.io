@@ -44,7 +44,7 @@ export const RECIPES_PAGE_SIZE = 12;
 /** Étiquette des listes de recettes en cache (liste, régions) : invalidée à chaque publication ou suppression. */
 export const RECIPE_LISTS_TAG = 'recipe-lists';
 
-function toCard(id: string, data: FirebaseFirestore.DocumentData): RecipeCardData {
+export function toCard(id: string, data: FirebaseFirestore.DocumentData): RecipeCardData {
 	return {
 		recetteId: id,
 		title: data.title || '',
