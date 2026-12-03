@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { getFirebaseAdminDb } from '@/lib/config/firebase-admin';
 import { RECIPE_LISTS_TAG, toCard, type RecipeCardData } from '@/lib/server/listings';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
+import type { Ingredient } from '@/types/recipe.types';
 
 /** Recette proposée pour compléter une collection, ou pour cuisiner ce qu'on a dans le frigo */
 export interface CollectionSuggestion extends RecipeCardData {
@@ -11,11 +12,18 @@ export interface CollectionSuggestion extends RecipeCardData {
 	missingIngredients: string[];
 	/** Nombre d'ingrédients à acheter en plus */
 	missingCount: number;
+	/** Frigo seulement : ingrédients à acheter avec leurs quantités, pour la liste de course */
+	missingItems?: ShoppingIngredient[];
 }
+
+/** Ingrédient tel qu'ajouté à la liste de course */
+export type ShoppingIngredient = Pick<Ingredient, 'name' | 'quantity' | 'unit' | 'unitId'>;
 
 interface IngredientEntry {
 	key: string;
 	name: string;
+	/** Chaque mention dans la recette (un ingrédient peut revenir dans plusieurs parties) */
+	items: ShoppingIngredient[];
 }
 
 interface RecipeWithIngredients extends RecipeCardData {
@@ -49,7 +57,14 @@ async function fetchRecipesWithIngredients(): Promise<RecipeWithIngredients[]> {
 			for (const ing of Array.isArray(part?.ingredients) ? part.ingredients : []) {
 				const name = typeof ing?.name === 'string' ? ing.name.trim() : '';
 				const key = ingredientNameKey(name);
-				if (key && !PANTRY_KEYS.has(key) && !byKey.has(key)) byKey.set(key, { key, name });
+				if (!key || PANTRY_KEYS.has(key)) continue;
+				const item: ShoppingIngredient = { name };
+				if (typeof ing.quantity === 'string' && ing.quantity.trim()) item.quantity = ing.quantity.trim();
+				if (typeof ing.unit === 'string' && ing.unit.trim()) item.unit = ing.unit.trim();
+				if (typeof ing.unitId === 'string' && ing.unitId) item.unitId = ing.unitId;
+				const entry = byKey.get(key);
+				if (entry) entry.items.push(item);
+				else byKey.set(key, { key, name, items: [item] });
 			}
 		}
 		return { ...toCard(d.id, data), ingredients: [...byKey.values()] };
@@ -58,7 +73,8 @@ async function fetchRecipesWithIngredients(): Promise<RecipeWithIngredients[]> {
 
 const getRecipesWithIngredients = unstable_cache(
 	fetchRecipesWithIngredients,
-	['recipes-with-ingredients'],
+	// v2 : quantités jointes ; nouvelle clé pour ne pas relire l'ancien cache après déploiement
+	['recipes-with-ingredients-v2'],
 	{ revalidate: 600, tags: [RECIPE_LISTS_TAG] }
 );
 
@@ -69,13 +85,18 @@ interface RankOptions {
 	exclude?: Set<string>;
 	minShared: number;
 	count: number;
+	/** Joindre les ingrédients à acheter avec leurs quantités */
+	withMissingItems?: boolean;
 }
 
 /**
  * Classe les recettes selon la part de leurs ingrédients qu'on a déjà, puis le nombre
  * d'ingrédients en commun, puis le peu d'achats restants.
  */
-function rankRecipes(recipes: RecipeWithIngredients[], { has, exclude, minShared, count }: RankOptions): CollectionSuggestion[] {
+function rankRecipes(
+	recipes: RecipeWithIngredients[],
+	{ has, exclude, minShared, count, withMissingItems }: RankOptions
+): CollectionSuggestion[] {
 	return recipes
 		.filter((recipe) => !exclude?.has(recipe.recetteId) && recipe.ingredients.length > 0)
 		.map((recipe) => {
@@ -93,7 +114,8 @@ function rankRecipes(recipes: RecipeWithIngredients[], { has, exclude, minShared
 				...card,
 				sharedIngredients: shared.map((ing) => ing.name),
 				missingIngredients: missing.map((ing) => ing.name),
-				missingCount: missing.length
+				missingCount: missing.length,
+				...(withMissingItems ? { missingItems: missing.flatMap((ing) => ing.items) } : {})
 			};
 		});
 }
@@ -145,7 +167,8 @@ export async function getFridgeSuggestions(ingredients: string[]): Promise<Colle
 	return rankRecipes(recipes, {
 		has: (ing) => fridgeKeys.some((key) => fridgeMatches(key, ing.key)),
 		minShared: Math.min(2, fridgeKeys.length),
-		count: FRIDGE_SUGGESTION_COUNT
+		count: FRIDGE_SUGGESTION_COUNT,
+		withMissingItems: true
 	});
 }
 

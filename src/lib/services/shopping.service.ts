@@ -80,7 +80,7 @@ export const getRecipeIdsOnShoppingList = async (userId: string): Promise<Set<st
  */
 export const addIngredientsToShoppingList = async (
 	userId: string,
-	ingredients: Ingredient[],
+	ingredients: Pick<Ingredient, 'name' | 'quantity' | 'unit' | 'unitId'>[],
 	recipeId?: string,
 	recipeTitle?: string
 ): Promise<void> => {

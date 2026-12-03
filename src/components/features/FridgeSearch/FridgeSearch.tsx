@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
+import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import './FridgeSearch.css';
@@ -35,6 +36,37 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 	const { user } = useAuth();
 	/** Recette dont on choisit les collections (connecté seulement) */
 	const [pickerRecipeId, setPickerRecipeId] = useState<string | null>(null);
+	const { showToast } = useToast();
+	/** Recettes dont les ingrédients manquants sont sur la liste de course (ajout en cours ou fait) */
+	const [shopping, setShopping] = useState<Record<string, 'pending' | 'done'>>({});
+
+	const addMissingToShoppingList = async (s: CollectionSuggestion) => {
+		if (!user || !s.missingItems?.length || shopping[s.recetteId]) return;
+		setShopping((current) => ({ ...current, [s.recetteId]: 'pending' }));
+		try {
+			const { addIngredientsToShoppingList, getRecipeIdsOnShoppingList } = await import('@/lib/services/shopping.service');
+			// Déjà ajoutée (ici ou depuis la recette) : on n'additionne pas les quantités une seconde fois
+			if ((await getRecipeIdsOnShoppingList(user.uid)).has(s.recetteId)) {
+				showToast({ severity: 'info', summary: 'Déjà sur votre liste', detail: `Les ingrédients de « ${s.title} » y sont déjà` });
+			} else {
+				await addIngredientsToShoppingList(user.uid, s.missingItems, s.recetteId, s.title);
+				showToast({
+					severity: 'success',
+					summary: 'Liste de course',
+					detail: `${s.missingCount} ingrédient${s.missingCount > 1 ? 's' : ''} ajouté${s.missingCount > 1 ? 's' : ''}`
+				});
+			}
+			setShopping((current) => ({ ...current, [s.recetteId]: 'done' }));
+		} catch (error) {
+			console.error('Ajout à la liste de course impossible :', error);
+			setShopping((current) => {
+				const next = { ...current };
+				delete next[s.recetteId];
+				return next;
+			});
+			showToast({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter les ingrédients à la liste de course' });
+		}
+	};
 
 	// Frigo de la dernière visite (lu après le rendu : le serveur ne connaît pas l'appareil)
 	useEffect(() => {
@@ -215,10 +247,26 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 										</p>
 									</div>
 									{user && (
-										<button type="button" className="fridge-collect" onClick={() => setPickerRecipeId(s.recetteId)}>
-											<span className="pi pi-bookmark" aria-hidden="true"></span>
-											Ajouter à une collection
-										</button>
+										<div className="fridge-actions">
+											{s.missingCount > 0 && (
+												<button
+													type="button"
+													className="fridge-action"
+													onClick={() => addMissingToShoppingList(s)}
+													disabled={Boolean(shopping[s.recetteId])}
+												>
+													<span
+														className={`pi ${shopping[s.recetteId] === 'done' ? 'pi-check' : shopping[s.recetteId] === 'pending' ? 'pi-spin pi-spinner' : 'pi-shopping-cart'}`}
+														aria-hidden="true"
+													></span>
+													{shopping[s.recetteId] === 'done' ? 'Sur la liste de course' : 'Ajouter ce qui manque à la liste'}
+												</button>
+											)}
+											<button type="button" className="fridge-action" onClick={() => setPickerRecipeId(s.recetteId)}>
+												<span className="pi pi-bookmark" aria-hidden="true"></span>
+												Ajouter à une collection
+											</button>
+										</div>
 									)}
 								</div>
 							))}

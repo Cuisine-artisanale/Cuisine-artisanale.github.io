@@ -226,9 +226,14 @@
 	font-weight: 600;
 }
 
-/* Ajout à une collection (connecté) : discret, sans le fond foncé du survol global des boutons */
-.fridge-collect {
-	align-self: flex-start;
+/* Liste de course et collection (connecté) : discrets, sans le fond foncé du survol global des boutons */
+.fridge-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.fridge-action {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.4rem;
@@ -243,13 +248,19 @@
 	user-select: none;
 }
 
-.fridge-collect:hover {
+.fridge-action:hover:not(:disabled) {
 	border-color: var(--primary-color);
 	background: var(--surface-hover) !important;
 	color: var(--text-color);
 }
 
-.fridge-collect .pi {
+.fridge-action:disabled {
+	background: var(--surface-card) !important;
+	color: var(--text-color-secondary);
+	cursor: default;
+}
+
+.fridge-action .pi {
 	color: var(--primary-color);
 }
 
