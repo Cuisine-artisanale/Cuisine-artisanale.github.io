@@ -39,7 +39,7 @@ const slugify = (title) =>
 		.replace(/\s+/g, '-')
 		.replace(/-+/g, '-')
 		.toLowerCase();
-const ingredientNameKey = (name) => stripAccents((name || '').toLowerCase()).replace(/[\s.'’-]/g, '').replace(/s$/, '');
+const ingredientNameKey = (name) => stripAccents((name || '').toLowerCase()).replace(/[\s.'’-]/g, '').replace(/s$|(?<=[aeo]u)x$/, '');
 
 // Mots de recherche : la liste des recettes interroge "titleKeywords" mot par mot
 function toKeywords(recipe) {

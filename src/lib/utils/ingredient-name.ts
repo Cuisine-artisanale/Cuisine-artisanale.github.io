@@ -4,7 +4,8 @@
 
 /**
  * Clé de comparaison d'un nom : minuscules, sans accents, espaces, points ni ligatures
- * (« Œufs » = « oeuf »), pluriel simple ignoré. Deux noms de même clé désignent le même ingrédient.
+ * (« Œufs » = « oeuf »), pluriel en -s ou en -aux/-eux/-oux ignoré (« Poireaux » = « poireau »).
+ * Deux noms de même clé désignent le même ingrédient.
  */
 export function ingredientNameKey(name: string | undefined | null): string {
 	return (name || '')
@@ -14,7 +15,7 @@ export function ingredientNameKey(name: string | undefined | null): string {
 		.normalize('NFD')
 		.replace(/[̀-ͯ]/g, '')
 		.replace(/[\s.'’-]/g, '')
-		.replace(/s$/, '');
+		.replace(/s$|(?<=[aeo]u)x$/, '');
 }
 
 /**

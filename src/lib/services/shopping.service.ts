@@ -1,6 +1,7 @@
 import { db } from "@/lib/config/firebase";
 import { loadUnits } from "@/lib/services/units.service";
-import { addAmounts, buildUnitIndex } from "@/lib/utils/units";
+import { buildUnitIndex } from "@/lib/utils/units";
+import { mergeShoppingItems } from "@/lib/utils/shopping-merge";
 import {
 	doc,
 	getDoc,
@@ -87,37 +88,8 @@ export const addIngredientsToShoppingList = async (
 			createdAt: new Date()
 		}));
 
-		// Fusionner avec les items existants (éviter les doublons)
-		const existingItems = shoppingList.items || [];
-		const mergedItems = [...existingItems];
-		const unitIndex = buildUnitIndex(await loadUnits());
-
-		newItems.forEach(newItem => {
-			// Vérifier si un item similaire existe déjà
-			const existingItem = mergedItems.find(
-				item => item.name.toLowerCase() === newItem.name.toLowerCase() && !item.checked
-			);
-
-			if (existingItem) {
-				// Fusionner les quantités si possible
-				if (newItem.quantity && existingItem.quantity) {
-					// Additionner si les unités sont compatibles (500 g + 1 kg = 1,5 kg ; 2 c. à s. + 1 c. à s.)
-					const sum = addAmounts(existingItem, newItem, unitIndex);
-					if (sum) {
-						existingItem.quantity = sum.quantity;
-						existingItem.unit = sum.unit;
-						if (sum.unitId) existingItem.unitId = sum.unitId;
-					} else {
-						// Unités différentes : ajouter comme nouvel item
-						mergedItems.push(newItem);
-					}
-				} else {
-					mergedItems.push(newItem);
-				}
-			} else {
-				mergedItems.push(newItem);
-			}
-		});
+		// Fusionner avec les items existants (même ingrédient : quantités additionnées, pas de doublon)
+		const mergedItems = mergeShoppingItems(shoppingList.items || [], newItems, buildUnitIndex(await loadUnits()));
 
 		// Mettre à jour la liste de course
 		const shoppingListRef = doc(db, "shoppingLists", shoppingList.id);
