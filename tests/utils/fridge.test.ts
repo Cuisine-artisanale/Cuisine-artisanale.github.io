@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fridgeHas, fridgeItemFor, fridgeItemsUsedBy, isPantryIngredient, mergeFridges } from '@/lib/utils/fridge';
+import { fridgeHas, fridgeItemFor, fridgeItemsUsedBy, fridgeKeyMatches, isPantryIngredient, mergeFridges } from '@/lib/utils/fridge';
+import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 
 test('mergeFridges : sans doublon ni pluriel, espaces nettoyés', () => {
 	assert.deepEqual(mergeFridges(['Œufs', 'Poireaux'], ['oeuf', 'poireau', 'Farine']), ['Œufs', 'Poireaux', 'Farine']);
@@ -36,4 +37,16 @@ test('fridgeItemFor : article du frigo qui couvre un ingrédient', () => {
 test('isPantryIngredient : sel, poivre, eau et huiles toujours au placard', () => {
 	assert.deepEqual(['Sel', 'Poivre noir', "Huile d'olive", 'Eau', 'Fleur de sel'].map(isPantryIngredient), [true, true, true, true, true]);
 	assert.deepEqual(['Beurre', 'Vinaigre', 'Huile de sésame'].map(isPantryIngredient), [false, false, false]);
+});
+
+test('fridgeKeyMatches : « X de Y » est un autre ingrédient, pluriels ignorés', () => {
+	const matches = (fridge: string, recipe: string) => fridgeKeyMatches(ingredientNameKey(fridge), ingredientNameKey(recipe));
+	assert.equal(matches('Pommes', 'Pommes de terre'), false);
+	assert.equal(matches('Lait', 'Lait de coco'), false);
+	assert.equal(matches('Pommes de terre', 'Pomme de terre'), true);
+	assert.equal(matches('Pomme de terre', 'Pommes de terre nouvelles'), true);
+	assert.equal(matches('Œufs', "Jaunes d'œufs"), true);
+	assert.equal(matches('Crème', 'Crème fraîche'), true);
+	assert.equal(matches('Pommes', 'Pommes'), true);
+	assert.equal(matches('Pomme', 'Compote de pommes'), true);
 });

@@ -32,8 +32,26 @@ export function mergeFridges(first: string[], second: string[]): string[] {
  * Les deux arguments sont des clés (ingredientNameKey).
  */
 export function fridgeKeyMatches(fridgeKey: string, recipeKey: string): boolean {
-	if (fridgeKey === recipeKey) return true;
-	return (fridgeKey.length >= 4 && recipeKey.includes(fridgeKey)) || (recipeKey.length >= 4 && fridgeKey.includes(recipeKey));
+	const a = withoutInnerPlural(fridgeKey);
+	const b = withoutInnerPlural(recipeKey);
+	if (a === b) return true;
+	return (a.length >= 4 && contains(b, a)) || (b.length >= 4 && contains(a, b));
+}
+
+/** « pommesdeterre » = « pommedeterre » : pluriel du premier mot d'un nom composé ignoré */
+function withoutInnerPlural(key: string): string {
+	return key.replace(/s(?=d(?:e|[aeiouy]))/g, '');
+}
+
+/**
+ * `part` est-il dans `whole`, sans désigner autre chose ? « pomme » n'est pas dans « pomme de terre »,
+ * ni « lait » dans « lait de coco » : un nom suivi de « de… » est un autre ingrédient.
+ */
+function contains(whole: string, part: string): boolean {
+	const at = whole.indexOf(part);
+	if (at === -1) return false;
+	if (at === 0 && /^d(?:e|[aeiouy])/.test(whole.slice(part.length))) return false;
+	return true;
 }
 
 /** Ingrédients du frigo utilisés par une recette (d'après les noms de ses ingrédients) */
