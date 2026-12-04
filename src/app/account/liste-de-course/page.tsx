@@ -9,6 +9,7 @@ import {
 	addShoppingListItem,
 	updateShoppingListItem,
 	removeShoppingListItem,
+	removeShoppingListItems,
 	clearShoppingList
 } from '@/lib/services/shopping.service';
 import type { ShoppingList, ShoppingListItem } from '@/types/shopping.types';
@@ -209,6 +210,58 @@ export default function ListeDeCoursePage() {
 		});
 	};
 
+	/** Courses rapportées : les articles cochés vont au frigo (page /frigo) et quittent la liste */
+	const handleStoreInFridge = () => {
+		if (!shoppingList || !user) return;
+		const checkedItems = shoppingList.items.filter(item => item.checked);
+		if (checkedItems.length === 0) return;
+		const count = checkedItems.length;
+
+		confirmDialog({
+			message: `Ranger ${count} article${count > 1 ? 's' : ''} acheté${count > 1 ? 's' : ''} au frigo ? ${count > 1 ? 'Ils seront retirés' : 'Il sera retiré'} de la liste de course.`,
+			header: 'Ranger au frigo',
+			icon: 'pi pi-box',
+			acceptLabel: 'Ranger au frigo',
+			rejectLabel: 'Annuler',
+			accept: async () => {
+				const userId = user.uid;
+				const listId = shoppingList.id;
+				try {
+					const { addToAccountFridge } = await import('@/lib/services/fridge.service');
+					const { stored, added, full } = await addToAccountFridge(userId, checkedItems.map(item => item.name));
+					// Seuls les articles désormais au frigo quittent la liste (frigo plein : les autres restent)
+					const storedSet = new Set(stored);
+					const removedIds = checkedItems.filter(item => storedSet.has(item.name)).map(item => item.id);
+					if (removedIds.length > 0) {
+						setShoppingList((current) => current && {
+							...current,
+							items: current.items.filter(item => !removedIds.includes(item.id))
+						});
+						await removeShoppingListItems(listId, removedIds);
+					}
+					const already = stored.length - added;
+					showToast({
+						severity: full.length > 0 ? 'warn' : 'success',
+						summary: 'Rangé au frigo',
+						detail: [
+							added > 0 ? `${added} ingrédient${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''} au frigo` : 'Rien de nouveau au frigo',
+							already > 0 ? `${already} déjà présent${already > 1 ? 's' : ''}` : '',
+							full.length > 0 ? `frigo plein : ${full.join(', ')} reste${full.length > 1 ? 'nt' : ''} sur la liste` : ''
+						].filter(Boolean).join(' · ')
+					});
+				} catch (error) {
+					console.error("Error storing items in fridge:", error);
+					fetchShoppingList();
+					showToast({
+						severity: 'error',
+						summary: 'Erreur',
+						detail: 'Impossible de ranger les articles au frigo'
+					});
+				}
+			}
+		});
+	};
+
 	const getCheckedCount = () => {
 		if (!shoppingList) return 0;
 		return shoppingList.items.filter(item => item.checked).length;
@@ -250,6 +303,14 @@ export default function ListeDeCoursePage() {
 							onClick={() => setShowAddDialog(true)}
 							className="p-button-primary"
 						/>
+						{getCheckedCount() > 0 && (
+							<Button
+								label={`Ranger au frigo (${getCheckedCount()})`}
+								icon="pi pi-box"
+								onClick={handleStoreInFridge}
+								outlined
+							/>
+						)}
 						{shoppingList && shoppingList.items.length > 0 && (
 							<Button
 								label="Vider la liste"

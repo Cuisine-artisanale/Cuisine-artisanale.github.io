@@ -1,4 +1,5 @@
 import { loadFirestore } from '@/lib/config/firestore-lazy';
+import { FRIDGE_MAX_INGREDIENTS, fridgeHas, mergeFridges } from '@/lib/utils/fridge';
 
 /**
  * Frigo de la page /frigo enregistré sur le compte : users/{uid}/fridge/current.
@@ -20,5 +21,24 @@ export const getAccountFridge = async (userId: string): Promise<string[] | null>
 
 export const saveAccountFridge = async (userId: string, ingredients: string[]): Promise<void> => {
 	const { setDoc, serverTimestamp, ref } = await fridgeRef(userId);
-	await setDoc(ref, { ingredients, updatedAt: serverTimestamp() });
+	await setDoc(ref, { ingredients: ingredients.slice(0, FRIDGE_MAX_INGREDIENTS), updatedAt: serverTimestamp() });
+};
+
+/**
+ * Range des ingrédients au frigo du compte (courses rapportées). Renvoie ceux qui y sont désormais
+ * (ajoutés ou déjà présents) et ceux restés dehors parce que le frigo est plein.
+ */
+export const addToAccountFridge = async (
+	userId: string,
+	names: string[]
+): Promise<{ stored: string[]; added: number; full: string[] }> => {
+	const current = (await getAccountFridge(userId)) ?? [];
+	const next = mergeFridges(current, names);
+	if (next.length !== current.length) await saveAccountFridge(userId, next);
+	const stored = names.filter((name) => fridgeHas(next, name));
+	return {
+		stored,
+		added: next.length - current.length,
+		full: names.filter((name) => !fridgeHas(next, name))
+	};
 };

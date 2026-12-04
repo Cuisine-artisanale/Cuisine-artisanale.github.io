@@ -204,6 +204,27 @@ export const removeShoppingListItem = async (
 };
 
 /**
+ * Retire plusieurs items de la liste de course (ex. courses rangées au frigo)
+ */
+export const removeShoppingListItems = async (
+	shoppingListId: string,
+	itemIds: string[]
+): Promise<void> => {
+	const shoppingListRef = doc(db, "shoppingLists", shoppingListId);
+	const shoppingListSnap = await getDoc(shoppingListRef);
+	if (!shoppingListSnap.exists()) {
+		throw new Error("Shopping list not found");
+	}
+
+	const ids = new Set(itemIds);
+	const shoppingList = shoppingListSnap.data() as ShoppingList;
+	await updateDoc(shoppingListRef, {
+		items: shoppingList.items.filter(item => !ids.has(item.id)),
+		updatedAt: serverTimestamp()
+	});
+};
+
+/**
  * Vide la liste de course
  */
 export const clearShoppingList = async (shoppingListId: string): Promise<void> => {

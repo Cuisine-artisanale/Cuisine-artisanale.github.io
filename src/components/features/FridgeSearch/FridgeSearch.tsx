@@ -7,6 +7,7 @@ import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
+import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, mergeFridges } from '@/lib/utils/fridge';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import './FridgeSearch.css';
 
@@ -24,25 +25,12 @@ const STORAGE_KEY = 'cuisine-artisanale:frigo';
 const LINKED_ACCOUNT_KEY = 'cuisine-artisanale:frigo-compte';
 /** Délai avant d'enregistrer sur le compte (regroupe les ajouts rapides) */
 const SAVE_DELAY = 800;
-const MAX_INGREDIENTS = 20;
-const MAX_LENGTH = 60;
+const MAX_INGREDIENTS = FRIDGE_MAX_INGREDIENTS;
+const MAX_LENGTH = FRIDGE_MAX_LENGTH;
 /** Exemples proposés quand le frigo est vide */
 const EXAMPLES = ['Poireaux', 'Crème fraîche', 'Lardons', 'Œufs', 'Pommes de terre', 'Fromage'];
 
 const CollectionPicker = dynamic(() => import('@/components/features/CollectionPicker/CollectionPicker'), { ssr: false });
-
-/** Réunit deux frigos sans doublon (« Œufs » = « oeuf »), dans la limite de MAX_INGREDIENTS */
-function mergeFridges(first: string[], second: string[]): string[] {
-	const merged: string[] = [];
-	const keys = new Set<string>();
-	for (const name of [...first, ...second]) {
-		const key = ingredientNameKey(name);
-		if (!key || keys.has(key) || merged.length >= MAX_INGREDIENTS) continue;
-		keys.add(key);
-		merged.push(name);
-	}
-	return merged;
-}
 
 function readStorage(key: string): string | null {
 	try {
