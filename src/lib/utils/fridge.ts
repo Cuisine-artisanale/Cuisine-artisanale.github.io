@@ -44,13 +44,26 @@ function withoutInnerPlural(key: string): string {
 }
 
 /**
+ * Produits tirés d'un ingrédient, qui ne s'achètent pas avec lui : « bouillon de bœuf », « fond de veau »,
+ * « fumet de poisson », « sauce tomate »… (clé du début du nom, liaison « de », « au »… comprise).
+ */
+const DERIVED_PREFIX = /^(?:bouillon|fond|fumet|sauce|concentre|sirop|extrait|arome|liqueur)(?:de|d|du|des|a|au|aux)?$/;
+
+/**
  * `part` est-il dans `whole`, sans désigner autre chose ? « pomme » n'est pas dans « pomme de terre »,
- * ni « lait » dans « lait de coco » : un nom suivi de « de… » est un autre ingrédient.
+ * ni « lait » dans « lait de coco » : un nom suivi de « de… » est un autre ingrédient. « bœuf » n'est pas
+ * non plus dans « bouillon de bœuf » : un produit tiré de l'ingrédient (DERIVED_PREFIX) est un autre achat.
+ * Les clés n'ont plus d'espaces : moins de 3 lettres avant ou après, ce n'est pas un autre mot mais
+ * un autre nom (« œuf » dans « bœuf », « poire » dans « poireau »).
  */
 function contains(whole: string, part: string): boolean {
 	const at = whole.indexOf(part);
 	if (at === -1) return false;
-	if (at === 0 && /^d(?:e|[aeiouy])/.test(whole.slice(part.length))) return false;
+	const before = whole.slice(0, at);
+	const after = whole.slice(at + part.length);
+	if ((before && before.length < 3) || (after && after.length < 3)) return false;
+	if (at === 0 && /^d(?:e|[aeiouy])/.test(after)) return false;
+	if (at > 0 && DERIVED_PREFIX.test(before)) return false;
 	return true;
 }
 

@@ -50,3 +50,29 @@ test('fridgeKeyMatches : « X de Y » est un autre ingrédient, pluriels ignoré
 	assert.equal(matches('Pommes', 'Pommes'), true);
 	assert.equal(matches('Pomme', 'Compote de pommes'), true);
 });
+
+test('fridgeKeyMatches : bouillon, fond, sauce… tirés d\'un ingrédient sont un autre achat', () => {
+	const matches = (fridge: string, recipe: string) => fridgeKeyMatches(ingredientNameKey(fridge), ingredientNameKey(recipe));
+	assert.equal(matches('Bœuf', 'Bouillon de bœuf'), false);
+	assert.equal(matches('Bouillon de bœuf', 'Bœuf'), false);
+	assert.equal(matches('Veau', 'Fond de veau'), false);
+	assert.equal(matches('Poisson', 'Fumet de poisson'), false);
+	assert.equal(matches('Tomates', 'Sauce tomate'), false);
+	assert.equal(matches('Tomates', 'Concentré de tomates'), false);
+	assert.equal(matches('Érable', "Sirop d'érable"), false);
+	assert.equal(matches('Bouillon de bœuf', 'Bouillon de bœuf'), true);
+	assert.equal(matches('Bœuf', 'Bœuf haché'), true);
+	assert.equal(matches('Chocolat', 'Fondant au chocolat'), true);
+	assert.equal(matches('Citron', 'Jus de citron'), true);
+});
+
+test('fridgeKeyMatches : un nom collé à un autre n\'est pas le même ingrédient', () => {
+	const matches = (fridge: string, recipe: string) => fridgeKeyMatches(ingredientNameKey(fridge), ingredientNameKey(recipe));
+	assert.equal(matches('Bœuf', 'Œuf'), false);
+	assert.equal(matches('Œufs', 'Bœuf'), false);
+	assert.equal(matches('Poire', 'Poireau'), false);
+	assert.equal(matches('Œufs', 'Blancs d\'œufs'), true);
+	assert.equal(matches('Tomates', 'Tomates cerises'), true);
+	assert.equal(matches('Lardons', 'Lardons fumés'), true);
+	assert.equal(matches('Poulet', 'Blanc de poulet'), true);
+});
