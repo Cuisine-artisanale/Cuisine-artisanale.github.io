@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import './ingredients-admin.css';
-import { collection, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/config/firebase';
 import AddIngredient from '@/components/features/AddIngredient/AddIngredient';
 import IngredientSuggestions from '@/components/features/IngredientSuggestions/IngredientSuggestions';
@@ -9,6 +9,7 @@ import { toastMessages } from '@/lib/utils/toast';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
+import { AISLES, guessAisle, isAisleId, type AisleId } from '@/lib/utils/aisles';
 
 interface Ingredient {
 	id: string;
@@ -18,6 +19,8 @@ interface Ingredient {
 	createdAt?: Date;
 	updatedAt?: Date;
 	inStock?: boolean;
+	/** Rayon choisi par un admin ; sinon déduit du nom (guessAisle) */
+	aisle?: AisleId;
 }
 
 export default function IngredientsAdminPage() {
@@ -47,7 +50,8 @@ export default function IngredientsAdminPage() {
 					id: doc.id,
 					createdAt: data.createdAt?.toDate(),
 					updatedAt: data.updatedAt?.toDate(),
-					inStock: data.inStock ?? true
+					inStock: data.inStock ?? true,
+					aisle: isAisleId(data.aisle) ? data.aisle : undefined
 				} as Ingredient;
 			});
 
@@ -164,6 +168,24 @@ export default function IngredientsAdminPage() {
 		}
 	};
 
+	/** « Automatique » efface le champ : le rayon redevient celui déduit du nom */
+	const changeAisle = async (ingredient: Ingredient, value: string) => {
+		try {
+			await updateDoc(doc(db, 'ingredients', ingredient.id), {
+				aisle: isAisleId(value) ? value : deleteField(),
+				updatedAt: new Date()
+			});
+		} catch (error) {
+			console.error('Erreur de mise à jour du rayon:', error);
+			showToast({
+				severity: 'error',
+				summary: 'Erreur',
+				detail: 'Impossible de changer le rayon',
+				life: 3000
+			});
+		}
+	};
+
 	const formatDate = (date?: Date) => {
 		if (!date) return '-';
 		return date.toLocaleDateString('fr-FR', {
@@ -233,6 +255,7 @@ export default function IngredientsAdminPage() {
 								<th>Nom</th>
 								<th>Prix</th>
 								<th>Unité</th>
+								<th>Rayon</th>
 								<th>Stock</th>
 								<th>Créé le</th>
 								<th>Modifié le</th>
@@ -341,6 +364,21 @@ export default function IngredientsAdminPage() {
 												{ingredient.unit}
 											</span>
 										)}
+									</td>
+									<td>
+										<select
+											className={`aisle-select ${ingredient.aisle ? '' : 'is-auto'}`}
+											value={ingredient.aisle ?? ''}
+											onChange={(e) => changeAisle(ingredient, e.target.value)}
+											aria-label={`Rayon de ${ingredient.name}`}
+										>
+											<option value="">
+												Auto : {AISLES.find((a) => a.id === guessAisle(ingredient.name))?.label}
+											</option>
+											{AISLES.map((aisle) => (
+												<option key={aisle.id} value={aisle.id}>{aisle.label}</option>
+											))}
+										</select>
 									</td>
 									<td>
 										<span

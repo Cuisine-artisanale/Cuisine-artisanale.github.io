@@ -358,3 +358,20 @@
 	background-color: var(--surface-section);
 }
 
+
+/* Rayon de la liste de course : « Auto » = déduit du nom */
+.aisle-select {
+	max-width: 14rem;
+	padding: 0.35rem 0.5rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+}
+
+.aisle-select.is-auto {
+	color: var(--text-color-secondary);
+	font-style: italic;
+}

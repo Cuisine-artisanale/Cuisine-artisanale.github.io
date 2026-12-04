@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import './liste-de-course.css';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
@@ -14,6 +14,8 @@ import {
 } from '@/lib/services/shopping.service';
 import type { ShoppingList, ShoppingListItem } from '@/types/shopping.types';
 import { itemRecipes } from '@/lib/utils/shopping-merge';
+import { groupByAisle, guessAisle, type AisleId } from '@/lib/utils/aisles';
+import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Checkbox } from 'primereact/checkbox';
@@ -64,6 +66,22 @@ export default function ListeDeCoursePage() {
 			fetchShoppingList();
 		}
 	}, [user, fetchShoppingList]);
+
+	// Rayons fixés par un admin dans le catalogue ; sans eux (hors ligne…), le rayon est déduit du nom
+	const [catalogAisles, setCatalogAisles] = useState<Map<string, AisleId>>(() => new Map());
+	useEffect(() => {
+		let cancelled = false;
+		import('@/lib/services/ingredient-catalog.service')
+			.then(({ getCatalogAisles }) => getCatalogAisles())
+			.then((aisles) => { if (!cancelled) setCatalogAisles(aisles); })
+			.catch((error) => console.error("Error loading catalog aisles:", error));
+		return () => { cancelled = true; };
+	}, []);
+
+	const aisleGroups = useMemo(
+		() => groupByAisle(shoppingList?.items ?? [], (item) => catalogAisles.get(ingredientNameKey(item.name)) ?? guessAisle(item.name)),
+		[shoppingList, catalogAisles]
+	);
 
 	// Les modifications s'affichent tout de suite : hors ligne, Firestore les applique sur l'appareil
 	// mais ne confirme l'écriture qu'au retour du réseau (attendre bloquerait la liste en magasin)
@@ -344,44 +362,54 @@ export default function ListeDeCoursePage() {
 					</div>
 				) : (
 					<div className="shopping-list-container">
-						<div className="shopping-list-items">
-							{shoppingList?.items.map((item) => (
-								<div
-									key={item.id}
-									className={`shopping-list-item ${item.checked ? 'checked' : ''}`}
-								>
-									<div className="item-checkbox">
-										<Checkbox
-											checked={item.checked}
-											onChange={() => handleToggleItem(item)}
-										/>
-									</div>
-									<div className="item-content">
-										<div className="item-name">{item.name}</div>
-										{(item.quantity || item.unit) && (
-											<div className="item-quantity">
-												{item.quantity} {item.unit}
+						{aisleGroups.map(({ aisle, items }) => (
+							<section key={aisle.id} className="shopping-list-aisle" aria-labelledby={`rayon-${aisle.id}`}>
+								<h3 id={`rayon-${aisle.id}`} className="shopping-list-aisle-title">
+									{aisle.label}
+									<span className="shopping-list-aisle-count">
+										{items.filter((item) => item.checked).length} / {items.length}
+									</span>
+								</h3>
+								<div className="shopping-list-items">
+									{items.map((item) => (
+										<div
+											key={item.id}
+											className={`shopping-list-item ${item.checked ? 'checked' : ''}`}
+										>
+											<div className="item-checkbox">
+												<Checkbox
+													checked={item.checked}
+													onChange={() => handleToggleItem(item)}
+												/>
 											</div>
-										)}
-										{itemRecipes(item).some((r) => r.title) && (
-											<div className="item-recipe">
-												<i className="pi pi-book"></i>
-												{itemRecipes(item).map((r) => r.title).filter(Boolean).join(', ')}
+											<div className="item-content">
+												<div className="item-name">{item.name}</div>
+												{(item.quantity || item.unit) && (
+													<div className="item-quantity">
+														{item.quantity} {item.unit}
+													</div>
+												)}
+												{itemRecipes(item).some((r) => r.title) && (
+													<div className="item-recipe">
+														<i className="pi pi-book"></i>
+														{itemRecipes(item).map((r) => r.title).filter(Boolean).join(', ')}
+													</div>
+												)}
 											</div>
-										)}
-									</div>
-									<div className="item-actions">
-										<Button
-											icon="pi pi-trash"
-											onClick={() => handleDeleteItem(item)}
-											className="p-button-text p-button-danger"
-											tooltip="Supprimer"
-											tooltipOptions={{ position: 'top' }}
-										/>
-									</div>
+											<div className="item-actions">
+												<Button
+													icon="pi pi-trash"
+													onClick={() => handleDeleteItem(item)}
+													className="p-button-text p-button-danger"
+													tooltip="Supprimer"
+													tooltipOptions={{ position: 'top' }}
+												/>
+											</div>
+										</div>
+									))}
 								</div>
-							))}
-						</div>
+							</section>
+						))}
 					</div>
 				)}
 

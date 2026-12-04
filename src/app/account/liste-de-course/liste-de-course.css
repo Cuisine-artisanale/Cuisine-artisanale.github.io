@@ -212,3 +212,28 @@
 	}
 }
 
+
+/* Rayons du magasin */
+.shopping-list-container {
+	display: flex;
+	flex-direction: column;
+	gap: 1.75rem;
+}
+
+.shopping-list-aisle-title {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0 0 0.75rem;
+	padding-bottom: 0.4rem;
+	border-bottom: 2px solid var(--primary-color);
+	color: var(--text-color);
+	font-size: 1.05rem;
+}
+
+.shopping-list-aisle-count {
+	color: var(--text-color-secondary);
+	font-size: 0.85rem;
+	font-weight: 400;
+}

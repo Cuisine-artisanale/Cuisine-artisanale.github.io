@@ -1,5 +1,6 @@
 import { loadFirestore } from '@/lib/config/firestore-lazy';
 import { formatIngredientName, ingredientNameKey } from '@/lib/utils/ingredient-name';
+import { AISLES, isAisleId, type AisleId } from '@/lib/utils/aisles';
 import type { Ingredient, RecipePart } from '@/types';
 
 export interface CatalogSyncResult {
@@ -69,4 +70,20 @@ export async function syncRecipeIngredientsWithCatalog(recipeParts: RecipePart[]
 	}
 
 	return { recipeParts: result, created };
+}
+
+/**
+ * Rayons choisis par un admin dans le catalogue, par clé de nom (ingredientNameKey).
+ * Seules les fiches qui ont un rayon sont lues.
+ */
+export async function getCatalogAisles(): Promise<Map<string, AisleId>> {
+	const { db, collection, getDocs, query, where } = await loadFirestore();
+	const snapshot = await getDocs(query(collection(db, 'ingredients'), where('aisle', 'in', AISLES.map((a) => a.id))));
+	const byKey = new Map<string, AisleId>();
+	for (const d of snapshot.docs) {
+		const { name, aisle } = d.data();
+		const key = ingredientNameKey(typeof name === 'string' ? name : '');
+		if (key && isAisleId(aisle)) byKey.set(key, aisle);
+	}
+	return byKey;
 }
