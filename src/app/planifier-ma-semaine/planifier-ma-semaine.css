@@ -1,0 +1,213 @@
+/* Guide « Planifier sa semaine de repas, sans gaspiller » */
+.planning-guide-page {
+	max-width: 1000px;
+	margin: 0 auto;
+	padding: 2rem;
+	min-height: 100vh;
+}
+
+.planning-guide-hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1.25rem;
+	margin: 1rem 0 3rem;
+	padding: 3rem 1.5rem;
+	border-radius: 18px;
+	background: var(--surface-section);
+	text-align: center;
+}
+
+.planning-guide-hero h1 {
+	max-width: 22ch;
+	margin: 0;
+	font-size: clamp(1.7rem, 1.1rem + 2.6vw, 2.8rem);
+	line-height: 1.15;
+	color: var(--text-color);
+}
+
+.planning-guide-hero p {
+	max-width: 58ch;
+	margin: 0;
+	font-size: 1.1rem;
+	line-height: 1.6;
+	color: var(--text-color-secondary);
+}
+
+.planning-guide-page a.planning-guide-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.8rem 1.75rem;
+	border-radius: 999px;
+	background: var(--primary-color);
+	color: var(--text-color-inverted, #fff);
+	font-size: 1.05rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.planning-guide-page a.planning-guide-cta:hover {
+	background: var(--primary-600, var(--primary-dark));
+	color: var(--text-color-inverted, #fff);
+}
+
+.planning-guide-page section {
+	margin-bottom: 3rem;
+}
+
+.planning-guide-page h2 {
+	margin: 0 0 1.25rem;
+	font-size: 1.5rem;
+	color: var(--text-color);
+}
+
+/* Étapes */
+.planning-guide-steps {
+	display: grid;
+	/* Quatre étapes : deux par ligne, une seule sur téléphone */
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.5rem;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.planning-guide-steps li {
+	display: flex;
+	flex-direction: column;
+	padding: 1.5rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-card);
+	box-shadow: var(--card-shadow);
+}
+
+.planning-guide-step-head {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.planning-guide-step-number {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 50%;
+	background: var(--primary-color);
+	color: var(--text-color-inverted, #fff);
+	font-weight: 700;
+}
+
+.planning-guide-step-head .pi {
+	font-size: 1.5rem;
+	color: var(--primary-color);
+}
+
+.planning-guide-steps h3 {
+	margin: 0.9rem 0 0.5rem;
+	font-size: 1.15rem;
+	color: var(--text-color);
+}
+
+.planning-guide-steps p,
+.planning-guide-faq dd {
+	margin: 0;
+	line-height: 1.6;
+	color: var(--text-color-secondary);
+}
+
+.planning-guide-steps p {
+	flex: 1;
+}
+
+.planning-guide-page a.planning-guide-step-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-top: 1rem;
+	color: var(--primary-color);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.planning-guide-page a.planning-guide-step-link:hover {
+	text-decoration: underline;
+}
+
+.planning-guide-step-link .pi {
+	font-size: 0.8rem;
+}
+
+/* Bénéfices */
+.planning-guide-benefits {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 0.75rem 1.5rem;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.planning-guide-benefits li {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	color: var(--text-color);
+	font-weight: 600;
+}
+
+.planning-guide-benefits .pi {
+	color: var(--primary-color);
+}
+
+/* Questions fréquentes */
+.planning-guide-faq {
+	margin: 0;
+}
+
+.planning-guide-faq > div {
+	padding: 1rem 0;
+	border-bottom: 1px solid var(--surface-border);
+}
+
+.planning-guide-faq dt {
+	margin-bottom: 0.35rem;
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.planning-guide-footer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1rem;
+	text-align: center;
+}
+
+.planning-guide-page a.planning-guide-secondary {
+	color: var(--text-color-secondary);
+	text-decoration: underline;
+}
+
+.planning-guide-page a.planning-guide-secondary:hover {
+	color: var(--primary-color);
+}
+
+@media (max-width: 768px) {
+	.planning-guide-page {
+		padding: 1rem;
+	}
+
+	.planning-guide-hero {
+		padding: 2rem 1rem;
+	}
+}
+
+@media (max-width: 640px) {
+	.planning-guide-steps {
+		grid-template-columns: 1fr;
+	}
+}

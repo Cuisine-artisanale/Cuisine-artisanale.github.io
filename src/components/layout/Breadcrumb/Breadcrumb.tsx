@@ -39,6 +39,7 @@ const ROUTE_LABELS: Record<string, string> = {
 	"politique-confidentialite": "Politique de Confidentialité",
 	map: "Carte",
 	frigo: "Mon frigo",
+	"planifier-ma-semaine": "Planifier ma semaine",
 	regions: "Régions",
 	"import-tiktok": "Import TikTok",
 };

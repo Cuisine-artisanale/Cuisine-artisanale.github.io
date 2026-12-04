@@ -112,6 +112,7 @@ export default function CollectionsPage() {
 					{collections.length === 1 && (
 						<p className="collections-hint">
 							Créez une collection ci-dessus, ou utilisez le bouton « Collection » sur la page d&apos;une recette.
+							{' '}<Link href="/planifier-ma-semaine">Comment planifier sa semaine ?</Link>
 						</p>
 					)}
 					</>

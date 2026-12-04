@@ -44,6 +44,10 @@ export default function HomeHero() {
 					<span className="pi pi-box" aria-hidden="true"></span>
 					Avec mon frigo
 				</Link>
+				<Link href="/planifier-ma-semaine">
+					<span className="pi pi-calendar" aria-hidden="true"></span>
+					Planifier ma semaine
+				</Link>
 				<Link href="/import-tiktok">
 					<span className="pi pi-video" aria-hidden="true"></span>
 					Importer depuis TikTok
