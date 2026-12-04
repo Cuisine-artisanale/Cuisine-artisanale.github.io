@@ -14,7 +14,7 @@ import {
 } from '@/lib/services/shopping.service';
 import type { ShoppingList, ShoppingListItem } from '@/types/shopping.types';
 import { itemRecipes } from '@/lib/utils/shopping-merge';
-import { groupByAisle, guessAisle, type AisleId } from '@/lib/utils/aisles';
+import { AISLES, groupByAisle, guessAisle, isAisleId, type AisleId } from '@/lib/utils/aisles';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
@@ -78,10 +78,42 @@ export default function ListeDeCoursePage() {
 		return () => { cancelled = true; };
 	}, []);
 
-	const aisleGroups = useMemo(
-		() => groupByAisle(shoppingList?.items ?? [], (item) => catalogAisles.get(ingredientNameKey(item.name)) ?? guessAisle(item.name)),
-		[shoppingList, catalogAisles]
+	/** Rayon de l'article sans le choix de l'utilisateur : catalogue, sinon déduit du nom */
+	const defaultAisle = useCallback(
+		(item: ShoppingListItem): AisleId => catalogAisles.get(ingredientNameKey(item.name)) ?? guessAisle(item.name),
+		[catalogAisles]
 	);
+
+	// Dans chaque rayon, ce qui reste à prendre d'abord, les articles cochés en bas
+	const aisleGroups = useMemo(
+		() => groupByAisle(
+			[...(shoppingList?.items ?? [])].sort((a, b) => Number(a.checked) - Number(b.checked)),
+			(item) => item.aisle ?? defaultAisle(item)
+		),
+		[shoppingList, defaultAisle]
+	);
+
+	/** Range l'article dans un autre rayon ; une valeur vide revient au rayon automatique */
+	const handleChangeAisle = async (item: ShoppingListItem, value: string) => {
+		if (!shoppingList) return;
+		const aisle = isAisleId(value) ? value : undefined;
+		const setAisle = (next: AisleId | undefined) => setShoppingList((current) => current && {
+			...current,
+			items: current.items.map(i => (i.id === item.id ? { ...i, aisle: next } : i))
+		});
+		setAisle(aisle);
+		try {
+			await updateShoppingListItem(shoppingList.id, item.id, { aisle });
+		} catch (error) {
+			console.error("Error changing item aisle:", error);
+			setAisle(item.aisle);
+			showToast({
+				severity: 'error',
+				summary: 'Erreur',
+				detail: 'Impossible de changer le rayon'
+			});
+		}
+	};
 
 	// Les modifications s'affichent tout de suite : hors ligne, Firestore les applique sur l'appareil
 	// mais ne confirme l'écriture qu'au retour du réseau (attendre bloquerait la liste en magasin)
@@ -397,6 +429,21 @@ export default function ListeDeCoursePage() {
 												)}
 											</div>
 											<div className="item-actions">
+												<label className="item-aisle" title="Changer de rayon">
+													<i className="pi pi-arrow-right-arrow-left" aria-hidden="true"></i>
+													<select
+														value={item.aisle ?? ''}
+														onChange={(e) => handleChangeAisle(item, e.target.value)}
+														aria-label={`Rayon de ${item.name}`}
+													>
+														<option value="">
+															Automatique : {AISLES.find((a) => a.id === defaultAisle(item))?.label}
+														</option>
+														{AISLES.map((a) => (
+															<option key={a.id} value={a.id}>{a.label}</option>
+														))}
+													</select>
+												</label>
 												<Button
 													icon="pi pi-trash"
 													onClick={() => handleDeleteItem(item)}

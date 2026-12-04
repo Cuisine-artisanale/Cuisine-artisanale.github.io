@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './ingredients-admin.css';
 import { collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/config/firebase';
@@ -27,6 +27,8 @@ export default function IngredientsAdminPage() {
 	const [ingredients, setIngredients] = useState<Ingredient[]>([]);
 	const [loading, setLoading] = useState<boolean>(true);
 	const [globalFilter, setGlobalFilter] = useState<string>('');
+	/** '' : tous ; 'a-classer' : rangés en « Autres » faute de mot reconnu ; sinon un rayon */
+	const [aisleFilter, setAisleFilter] = useState<string>('');
 	const [editingCell, setEditingCell] = useState<{ id: string; field: string } | null>(null);
 	const [editValue, setEditValue] = useState<string>('');
 	const { showToast } = useToast();
@@ -197,9 +199,24 @@ export default function IngredientsAdminPage() {
 		});
 	};
 
+	// Rayon de chaque fiche : celui choisi, sinon celui déduit du nom
+	const guessedAisles = useMemo(
+		() => new Map(ingredients.map((ingredient) => [ingredient.id, guessAisle(ingredient.name)])),
+		[ingredients]
+	);
+	const aisleOf = (ingredient: Ingredient): AisleId => ingredient.aisle ?? guessedAisles.get(ingredient.id) ?? 'autres';
+	const toClassify = (ingredient: Ingredient) => !ingredient.aisle && guessedAisles.get(ingredient.id) === 'autres';
+	const countByAisle = new Map<AisleId, number>();
+	for (const ingredient of ingredients) {
+		countByAisle.set(aisleOf(ingredient), (countByAisle.get(aisleOf(ingredient)) ?? 0) + 1);
+	}
+	const toClassifyCount = ingredients.filter(toClassify).length;
+
 	const filteredIngredients = ingredients.filter(ingredient =>
-		ingredient.name.toLowerCase().includes(globalFilter.toLowerCase()) ||
-		ingredient.unit.toLowerCase().includes(globalFilter.toLowerCase())
+		(ingredient.name.toLowerCase().includes(globalFilter.toLowerCase()) ||
+			ingredient.unit.toLowerCase().includes(globalFilter.toLowerCase())) &&
+		(aisleFilter === '' ||
+			(aisleFilter === 'a-classer' ? toClassify(ingredient) : aisleOf(ingredient) === aisleFilter))
 	);
 
 	if (loading) {
@@ -239,6 +256,20 @@ export default function IngredientsAdminPage() {
 							className="search-input"
 						/>
 					</div>
+					<select
+						value={aisleFilter}
+						onChange={(e) => setAisleFilter(e.target.value)}
+						className="aisle-filter"
+						aria-label="Filtrer par rayon"
+					>
+						<option value="">Tous les rayons ({ingredients.length})</option>
+						<option value="a-classer">À classer : aucun mot reconnu ({toClassifyCount})</option>
+						{AISLES.map((aisle) => (
+							<option key={aisle.id} value={aisle.id}>
+								{aisle.label} ({countByAisle.get(aisle.id) ?? 0})
+							</option>
+						))}
+					</select>
 					<AddIngredient />
 				</div>
 			</div>

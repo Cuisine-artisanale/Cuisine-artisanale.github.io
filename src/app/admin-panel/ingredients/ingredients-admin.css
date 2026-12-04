@@ -375,3 +375,19 @@
 	color: var(--text-color-secondary);
 	font-style: italic;
 }
+
+.aisle-filter {
+	padding: 0.75rem;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+	background: var(--surface-ground);
+	color: var(--text-color);
+	font: inherit;
+	font-size: 1rem;
+}
+
+.aisle-filter:focus {
+	outline: none;
+	border-color: var(--primary-color);
+	box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.1);
+}

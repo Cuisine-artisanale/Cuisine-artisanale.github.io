@@ -162,7 +162,8 @@ export const updateShoppingListItem = async (
 
 		const shoppingList = shoppingListSnap.data() as ShoppingList;
 		const updatedItems = shoppingList.items.map(item =>
-			item.id === itemId ? { ...item, ...updates } : item
+			// Une valeur undefined retire le champ (Firestore refuse undefined)
+			item.id === itemId ? withoutUndefined({ ...item, ...updates }) : item
 		);
 
 		await updateDoc(shoppingListRef, {
@@ -240,3 +241,7 @@ export const clearShoppingList = async (shoppingListId: string): Promise<void> =
 	}
 };
 
+
+function withoutUndefined<T extends object>(value: T): T {
+	return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}

@@ -73,6 +73,8 @@ export function mergeShoppingItems(items: ShoppingListItem[], newItems: Shopping
 			continue;
 		}
 
+		// Même ingrédient sur une autre ligne (unités incompatibles) : même rayon
+		if (sameName[0].aisle && !newItem.aisle) newItem.aisle = sameName[0].aisle;
 		merged.push(newItem);
 	}
 

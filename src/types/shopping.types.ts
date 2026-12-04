@@ -3,6 +3,7 @@
  */
 
 import type { FirestoreDate } from './common.types';
+import type { AisleId } from '@/lib/utils/aisles';
 
 
 /** Recette dont vient un article de la liste de course */
@@ -26,6 +27,8 @@ export interface ShoppingListItem {
 	recipeTitle?: string; // Titre de la première recette d'origine (optionnel)
 	/** Toutes les recettes d'origine d'une ligne fusionnée (absent sur les anciennes lignes) */
 	recipes?: ShoppingItemRecipe[];
+	/** Rayon choisi par l'utilisateur ; sinon celui du catalogue ou déduit du nom */
+	aisle?: AisleId;
 	createdAt: FirestoreDate;
 }
 

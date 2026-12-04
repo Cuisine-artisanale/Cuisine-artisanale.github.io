@@ -237,3 +237,42 @@
 	font-size: 0.85rem;
 	font-weight: 400;
 }
+
+/* Changer de rayon : la liste native s'ouvre par-dessus l'icône (sélecteur du téléphone en magasin) */
+.item-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.item-aisle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+	color: var(--text-color-secondary);
+	cursor: pointer;
+}
+
+.item-aisle:hover,
+.item-aisle:focus-within {
+	background: var(--surface-hover);
+	color: var(--primary-color);
+}
+
+.item-aisle:focus-within {
+	outline: 2px solid var(--primary-color);
+	outline-offset: 1px;
+}
+
+.item-aisle select {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
