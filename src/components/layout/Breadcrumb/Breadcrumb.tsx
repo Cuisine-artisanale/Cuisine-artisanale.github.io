@@ -21,6 +21,7 @@ const ROUTE_LABELS: Record<string, string> = {
 	"mes-favoris": "Mes Favoris",
 	carnet: "Mon Carnet",
 	collections: "Mes Collections",
+	imprimer: "Imprimer",
 
 	recettes: "Recettes",
 	"add-recipe": "Ajouter une Recette",

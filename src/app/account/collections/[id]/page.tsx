@@ -533,7 +533,12 @@ export default function CollectionDetailPage() {
 				) : (
 					<>
 						<section className="collection-week" aria-labelledby="collection-week-title">
-							<h3 id="collection-week-title">Ma semaine</h3>
+							<div className="collection-week-head">
+								<h3 id="collection-week-title">Ma semaine</h3>
+								<Link href={`/account/collections/${collection.id}/imprimer`} className="collection-week-print">
+									<i className="pi pi-print" aria-hidden="true"></i> Imprimer le menu et la liste
+								</Link>
+							</div>
 							{unplanned.length === state.recipes.length ? (
 								<p className="collection-week-hint">
 									Choisissez un jour sous chaque recette pour organiser vos repas de la semaine.

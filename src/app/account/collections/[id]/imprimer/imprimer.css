@@ -1,0 +1,210 @@
+.week-print {
+	max-width: 52rem;
+	margin: 0 auto;
+	padding: 1.5rem 1rem 3rem;
+	color: var(--text-color);
+}
+
+.week-print-status {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 2rem 1rem;
+	color: var(--text-color-secondary);
+}
+
+.week-print-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.week-print-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--primary-color);
+	font-weight: 600;
+}
+
+.week-print-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.6rem 1.2rem;
+	border: none;
+	border-radius: var(--border-radius);
+	background: var(--primary-color);
+	color: var(--primary-color-text, #fff);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.week-print-button:hover {
+	background: var(--primary-600, var(--primary-color)) !important;
+	color: var(--primary-color-text, #fff);
+}
+
+.week-print-header {
+	margin-bottom: 1.5rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 2px solid var(--primary-color);
+}
+
+.week-print-header h1 {
+	margin: 0;
+	font-size: 1.75rem;
+}
+
+.week-print-header p {
+	margin: 0.25rem 0 0;
+	color: var(--text-color-secondary);
+}
+
+.week-print h2 {
+	margin: 1.5rem 0 0.75rem;
+	font-size: 1.25rem;
+}
+
+/* Menu : un jour par ligne */
+.week-print-days {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--surface-border);
+	border-radius: var(--border-radius);
+}
+
+.week-print-days > li {
+	display: grid;
+	grid-template-columns: 7rem 1fr;
+	gap: 1rem;
+	padding: 0.55rem 0.9rem;
+	border-bottom: 1px solid var(--surface-border);
+	break-inside: avoid;
+}
+
+.week-print-days > li:last-child {
+	border-bottom: none;
+}
+
+.week-print-day {
+	font-weight: 700;
+}
+
+.week-print-days ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.week-print-none,
+.week-print-portions,
+.week-print-amount,
+.week-print-note {
+	color: var(--text-color-secondary);
+}
+
+.week-print-note {
+	margin: -0.25rem 0 0.75rem;
+	font-size: 0.9rem;
+}
+
+/* Liste de course : rayons sur deux colonnes, une case à cocher au stylo */
+.week-print-aisles {
+	columns: 2 18rem;
+	column-gap: 2rem;
+}
+
+.week-print-aisle {
+	margin-bottom: 1rem;
+	break-inside: avoid;
+}
+
+.week-print-aisle h3 {
+	margin: 0 0 0.4rem;
+	padding-bottom: 0.2rem;
+	border-bottom: 1px solid var(--surface-border);
+	font-size: 1rem;
+}
+
+.week-print-aisle ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.week-print-aisle li {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.15rem 0;
+}
+
+.week-print-box {
+	flex: none;
+	width: 0.8rem;
+	height: 0.8rem;
+	border: 1.5px solid currentColor;
+	border-radius: 2px;
+	transform: translateY(0.1rem);
+}
+
+.week-print-aisle li.is-in-fridge {
+	color: var(--text-color-secondary);
+}
+
+.week-print-fridge {
+	font-style: italic;
+}
+
+.week-print-footer {
+	margin-top: 2rem;
+	color: var(--text-color-secondary);
+	font-size: 0.85rem;
+	text-align: right;
+}
+
+@media screen and (max-width: 640px) {
+	.week-print-days > li {
+		grid-template-columns: 1fr;
+		gap: 0.2rem;
+	}
+}
+
+/* À l'impression : rien que le menu et la liste, en noir sur blanc */
+@media print {
+	body:has(.week-print) .navbar,
+	body:has(.week-print) .breadcrumb-component,
+	body:has(.week-print) .LegalMention,
+	.week-print-toolbar {
+		display: none !important;
+	}
+
+	.week-print {
+		max-width: none;
+		padding: 0;
+		color: #000;
+		font-size: 11pt;
+	}
+
+	.week-print-header,
+	.week-print-days,
+	.week-print-days > li,
+	.week-print-aisle h3 {
+		border-color: #999;
+	}
+
+	.week-print-none,
+	.week-print-portions,
+	.week-print-amount,
+	.week-print-note,
+	.week-print-footer,
+	.week-print-aisle li.is-in-fridge {
+		color: #555;
+	}
+}

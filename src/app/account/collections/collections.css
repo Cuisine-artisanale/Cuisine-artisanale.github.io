@@ -449,7 +449,7 @@
 	color: var(--text-color-secondary);
 }
 
-.collection-week h3 + .collection-week-hint {
+.collection-week-head + .collection-week-hint {
 	margin-top: 0;
 }
 
@@ -532,4 +532,27 @@
 
 .collection-add-choices .p-button {
 	margin: 0;
+}
+
+/* « Ma semaine » et le lien vers le menu à imprimer */
+.collection-week-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-bottom: 0.75rem;
+}
+
+.collection-week .collection-week-head h3 {
+	margin: 0;
+}
+
+.collection-week-print {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--primary-color);
+	font-size: 0.9rem;
+	font-weight: 600;
 }
