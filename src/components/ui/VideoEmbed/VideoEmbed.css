@@ -10,6 +10,12 @@
 	box-shadow: 0 8px 32px rgba(44,24,16,0.18), 0 3px 12px rgba(44,24,16,0.12);
 }
 
+/* Cadre affiché pendant le chargement du lecteur */
+.video-embed-placeholder {
+	height: 360px;
+	background: var(--surface-ground);
+}
+
 .video-embed-tiktok {
 	display: flex;
 	flex-direction: column;
