@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { getFirebaseAdminDb } from '@/lib/config/firebase-admin';
 import { RECIPE_LISTS_TAG, toCard, type RecipeCardData } from '@/lib/server/listings';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
+import { fridgeKeyMatches } from '@/lib/utils/fridge';
 import type { Ingredient } from '@/types/recipe.types';
 
 /** Recette proposée pour compléter une collection, ou pour cuisiner ce qu'on a dans le frigo */
@@ -147,15 +148,6 @@ export async function getCollectionSuggestions(recipeIds: string[]): Promise<Col
 const FRIDGE_SUGGESTION_COUNT = 12;
 
 /**
- * Un ingrédient saisi correspond-il à celui d'une recette ? Même clé de nom, ou l'un contient
- * l'autre à partir de 4 lettres (« crème » ↔ « Crème fraîche », « œufs » ↔ « Jaunes d'œufs »).
- */
-function fridgeMatches(fridgeKey: string, recipeKey: string): boolean {
-	if (fridgeKey === recipeKey) return true;
-	return (fridgeKey.length >= 4 && recipeKey.includes(fridgeKey)) || (recipeKey.length >= 4 && fridgeKey.includes(recipeKey));
-}
-
-/**
  * « Avec ce que j'ai dans le frigo » : recettes qui utilisent le plus les ingrédients saisis.
  * Sel, poivre, eau et huiles sont supposés toujours là.
  */
@@ -165,7 +157,7 @@ export async function getFridgeSuggestions(ingredients: string[]): Promise<Colle
 
 	const recipes = await getRecipesWithIngredients();
 	return rankRecipes(recipes, {
-		has: (ing) => fridgeKeys.some((key) => fridgeMatches(key, ing.key)),
+		has: (ing) => fridgeKeys.some((key) => fridgeKeyMatches(key, ing.key)),
 		minShared: Math.min(2, fridgeKeys.length),
 		count: FRIDGE_SUGGESTION_COUNT,
 		withMissingItems: true

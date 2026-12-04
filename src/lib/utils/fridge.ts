@@ -24,6 +24,25 @@ export function mergeFridges(first: string[], second: string[]): string[] {
 	return merged;
 }
 
+/**
+ * Un ingrédient du frigo correspond-il à celui d'une recette ? Même clé de nom, ou l'un contient
+ * l'autre à partir de 4 lettres (« crème » ↔ « Crème fraîche », « œufs » ↔ « Jaunes d'œufs »).
+ * Les deux arguments sont des clés (ingredientNameKey).
+ */
+export function fridgeKeyMatches(fridgeKey: string, recipeKey: string): boolean {
+	if (fridgeKey === recipeKey) return true;
+	return (fridgeKey.length >= 4 && recipeKey.includes(fridgeKey)) || (recipeKey.length >= 4 && fridgeKey.includes(recipeKey));
+}
+
+/** Ingrédients du frigo utilisés par une recette (d'après les noms de ses ingrédients) */
+export function fridgeItemsUsedBy(fridge: string[], recipeIngredients: string[]): string[] {
+	const recipeKeys = recipeIngredients.map(ingredientNameKey).filter(Boolean);
+	return fridge.filter((name) => {
+		const key = ingredientNameKey(name);
+		return Boolean(key) && recipeKeys.some((recipeKey) => fridgeKeyMatches(key, recipeKey));
+	});
+}
+
 /** Le frigo contient-il cet ingrédient (même clé de nom) ? */
 export function fridgeHas(fridge: string[], name: string): boolean {
 	const key = ingredientNameKey(name);

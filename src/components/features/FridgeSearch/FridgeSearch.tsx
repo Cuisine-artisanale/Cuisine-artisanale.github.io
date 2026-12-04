@@ -7,7 +7,7 @@ import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
-import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, mergeFridges } from '@/lib/utils/fridge';
+import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, fridgeItemsUsedBy, mergeFridges } from '@/lib/utils/fridge';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import './FridgeSearch.css';
 
@@ -186,6 +186,55 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 		return () => clearTimeout(timer);
 	}, [ingredients, accountUid]);
 
+	// Frigo modifié dans un autre onglet de ce navigateur : repris aussitôt, pour ne pas l'écraser ensuite
+	useEffect(() => {
+		if (!restored) return;
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== STORAGE_KEY || event.newValue === null) return;
+			try {
+				const saved = JSON.parse(event.newValue);
+				if (!Array.isArray(saved)) return;
+				const next = saved.filter((i): i is string => typeof i === 'string').slice(0, MAX_INGREDIENTS);
+				// L'autre onglet l'enregistre aussi sur le compte : inutile de le réécrire d'ici
+				if (accountUid) lastSaved.current = JSON.stringify(next);
+				setIngredients(next);
+			} catch {
+				// Valeur illisible : on garde le frigo affiché
+			}
+		};
+		window.addEventListener('storage', onStorage);
+		return () => window.removeEventListener('storage', onStorage);
+	}, [restored, accountUid]);
+
+	// Retour sur l'onglet (connecté) : le frigo a pu changer ailleurs (téléphone, « Ranger au frigo »…)
+	useEffect(() => {
+		if (!accountUid) return;
+		let cancelled = false;
+		const refresh = () => {
+			if (document.visibilityState !== 'visible') return;
+			import('@/lib/services/fridge.service')
+				.then(({ getAccountFridge }) => getAccountFridge(accountUid))
+				.then((account) => {
+					if (cancelled || !account) return;
+					// Un changement d'ici pas encore enregistré l'emporte : il sera écrit dans un instant
+					if (JSON.stringify(ingredientsRef.current) !== lastSaved.current) return;
+					const next = account.slice(0, MAX_INGREDIENTS);
+					const json = JSON.stringify(next);
+					if (json === lastSaved.current) return;
+					lastSaved.current = json;
+					setIngredients(next);
+				})
+				.catch((error) => console.error('Frigo du compte non relu :', error));
+		};
+		document.addEventListener('visibilitychange', refresh);
+		window.addEventListener('focus', refresh);
+		return () => {
+			cancelled = true;
+			document.removeEventListener('visibilitychange', refresh);
+			window.removeEventListener('focus', refresh);
+		};
+	}, [accountUid]);
+
 	// Recettes recalculées à chaque changement (petit délai pour grouper les ajouts rapides)
 	useEffect(() => {
 		if (!restored) return;
@@ -230,6 +279,35 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 		event.preventDefault();
 		// « poireaux, crème » : plusieurs ingrédients d'un coup
 		input.split(/[,;]/).forEach(addIngredient);
+	};
+
+	/**
+	 * « Je l'ai cuisinée » : les ingrédients du frigo utilisés par la recette, tous cochés au départ
+	 * (on décoche ce qui n'a pas été fini, comme un reste de farine).
+	 */
+	const [cooked, setCooked] = useState<{ recipeId: string; selected: string[] } | null>(null);
+
+	const startCooked = (s: CollectionSuggestion) => {
+		setCooked({ recipeId: s.recetteId, selected: fridgeItemsUsedBy(ingredients, s.sharedIngredients) });
+	};
+
+	const toggleCookedItem = (name: string, checked: boolean) => {
+		setCooked((current) => current && {
+			...current,
+			selected: checked ? [...current.selected, name] : current.selected.filter((i) => i !== name)
+		});
+	};
+
+	const confirmCooked = () => {
+		if (!cooked || cooked.selected.length === 0) return;
+		const removed = new Set(cooked.selected);
+		setIngredients((current) => current.filter((i) => !removed.has(i)));
+		setCooked(null);
+		showToast({
+			severity: 'success',
+			summary: 'Bon appétit !',
+			detail: `${removed.size} ingrédient${removed.size > 1 ? 's' : ''} retiré${removed.size > 1 ? 's' : ''} du frigo`
+		});
 	};
 
 	const full = ingredients.length >= MAX_INGREDIENTS;
@@ -366,9 +444,45 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 											)}
 										</p>
 									</div>
-									{user && (
+									{cooked?.recipeId === s.recetteId ? (
+										<fieldset className="fridge-cooked">
+											<legend>Retirer du frigo ce que vous avez utilisé :</legend>
+											<div className="fridge-cooked-items">
+												{fridgeItemsUsedBy(ingredients, s.sharedIngredients).map((name) => (
+													<label key={name}>
+														<input
+															type="checkbox"
+															checked={cooked.selected.includes(name)}
+															onChange={(e) => toggleCookedItem(name, e.target.checked)}
+														/>
+														{name}
+													</label>
+												))}
+											</div>
+											<div className="fridge-actions">
+												<button
+													type="button"
+													className="fridge-action fridge-action-primary"
+													onClick={confirmCooked}
+													disabled={cooked.selected.length === 0}
+												>
+													<span className="pi pi-check" aria-hidden="true"></span>
+													Retirer du frigo
+												</button>
+												<button type="button" className="fridge-action" onClick={() => setCooked(null)}>
+													Annuler
+												</button>
+											</div>
+										</fieldset>
+									) : (
 										<div className="fridge-actions">
-											{s.missingCount > 0 && (
+											{fridgeItemsUsedBy(ingredients, s.sharedIngredients).length > 0 && (
+												<button type="button" className="fridge-action" onClick={() => startCooked(s)}>
+													<span className="pi pi-check-circle" aria-hidden="true"></span>
+													Je l&apos;ai cuisinée
+												</button>
+											)}
+											{user && s.missingCount > 0 && (
 												<button
 													type="button"
 													className="fridge-action"
@@ -382,10 +496,12 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 													{shopping[s.recetteId] === 'done' ? 'Sur la liste de course' : 'Ajouter ce qui manque à la liste'}
 												</button>
 											)}
-											<button type="button" className="fridge-action" onClick={() => setPickerRecipeId(s.recetteId)}>
-												<span className="pi pi-bookmark" aria-hidden="true"></span>
-												Ajouter à une collection
-											</button>
+											{user && (
+												<button type="button" className="fridge-action" onClick={() => setPickerRecipeId(s.recetteId)}>
+													<span className="pi pi-bookmark" aria-hidden="true"></span>
+													Ajouter à une collection
+												</button>
+											)}
 										</div>
 									)}
 								</div>
