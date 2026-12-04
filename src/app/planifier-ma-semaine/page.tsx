@@ -48,7 +48,7 @@ const STEPS = [
 	{
 		icon: 'pi pi-box',
 		title: 'Rangez au frigo, cuisinez les restes',
-		text: "Au retour des courses, « Ranger au frigo » y place les articles cochés. La page frigo propose alors les recettes qui utilisent ce que vous avez, avec ce qu'il reste à acheter.",
+		text: "Au retour des courses, « Ranger au frigo » y place les articles cochés. La page frigo propose alors les recettes qui utilisent ce que vous avez ; une fois le plat cuisiné, « Je l'ai cuisinée » retire du frigo ce qui a servi.",
 		link: { href: '/frigo', label: 'Mon frigo' },
 	},
 ];
@@ -79,7 +79,7 @@ const FAQ = [
 	{
 		question: 'Que faire des ingrédients qui restent ?',
 		answer:
-			"Ajoutez-les à votre frigo : la page frigo classe les recettes selon la part de leurs ingrédients que vous avez déjà. Sel, poivre, eau et huile sont considérés comme toujours dans le placard.",
+			"Ajoutez-les à votre frigo : la page frigo classe les recettes selon la part de leurs ingrédients que vous avez déjà. Après le repas, « Je l'ai cuisinée » retire les ingrédients utilisés ; décochez ceux qui ne sont pas finis, comme un reste de farine. Sel, poivre, eau et huile sont considérés comme toujours dans le placard.",
 	},
 ];
 
