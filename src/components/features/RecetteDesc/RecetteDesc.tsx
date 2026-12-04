@@ -10,7 +10,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { getRecipeUrl } from '@/lib/utils/recipe-url';
-import { fridgeItemFor } from '@/lib/utils/fridge';
+import { fridgeItemFor, isPantryIngredient } from '@/lib/utils/fridge';
+import FridgeMatch from './FridgeMatch';
 import { formatAmount, isConvertibleToMetric, resolveUnit, type UnitDef } from '@/lib/utils/units';
 import { useUnitPreference } from '@/hooks/useUnitPreference';
 import { revalidateRecipe } from '@/lib/utils/revalidate-recipe';
@@ -108,6 +109,20 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 	const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
 	// Frigo de l'utilisateur : ce qu'il a déjà n'est pas coché d'office pour la liste de course
 	const [fridgeItems, setFridgeItems] = useState<string[]>([]);
+	// Frigo lu à l'affichage (connecté) : « Vous avez déjà 4 ingrédients sur 6 »
+	const [myFridge, setMyFridge] = useState<string[]>([]);
+	useEffect(() => {
+		if (!user) {
+			setMyFridge([]);
+			return;
+		}
+		let cancelled = false;
+		import('@/lib/services/fridge.service')
+			.then(({ getCurrentFridge }) => getCurrentFridge(user.uid))
+			.then((fridge) => { if (!cancelled) setMyFridge(fridge); })
+			.catch((error) => console.error('Frigo non lu :', error));
+		return () => { cancelled = true; };
+	}, [user]);
 
 	// ---- Ajustement des portions ----
 	// Avec un nombre de personnes renseigné : on choisit le nombre de personnes.
@@ -986,6 +1001,9 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				</div>
 				)}
 				</div>
+				{recette && user && (
+					<FridgeMatch recipeParts={recette.recipeParts} fridge={myFridge} onAddMissing={openShoppingDialog} />
+				)}
 				{recette?.recipeParts.map((part, index) => (
 				<section key={index} className="recipe-part">
 					{/* Recette en une seule partie : son titre répète celui de la recette */}
@@ -1000,7 +1018,15 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 								const changed = factor !== 1 || (metric && formatted.unitId !== resolveUnit(unitIndex, ingredient.unitId, ingredient.unit)?.id);
 								return (
 									<li key={idx}>
-										<span className="recipe-ingredient-name">{ingredient.name}</span>
+										<span className="recipe-ingredient-name">
+											{ingredient.name}
+											{!isPantryIngredient(ingredient.name) && fridgeItemFor(myFridge, ingredient.name) && (
+												<span className="recipe-ingredient-in-fridge" title="Dans votre frigo">
+													<span className="pi pi-check" aria-hidden="true"></span>
+													<span className="sr-only">dans votre frigo</span>
+												</span>
+											)}
+										</span>
 										{formatted.text && (
 											<span className={`recipe-ingredient-amount${changed ? ' recette-desc-quantity-scaled' : ''}`}>{formatted.text}</span>
 										)}

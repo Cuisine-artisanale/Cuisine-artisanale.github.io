@@ -60,3 +60,16 @@ export function fridgeItemFor(fridge: string[], recipeIngredient: string): strin
 		return Boolean(key) && fridgeKeyMatches(key, recipeKey);
 	});
 }
+
+/**
+ * Ingrédients du placard, supposés toujours là : presque toutes les recettes en ont,
+ * ils feraient passer n'importe quelle recette pour « faisable avec le frigo ».
+ */
+export const PANTRY_KEYS = new Set([
+	'sel', 'poivre', 'selfin', 'grossel', 'fleurdesel', 'poivrenoir', 'selpoivre', 'seletpoivre',
+	'eau', 'huile', 'huiledolive', 'huilevegetale', 'huiledetournesol'
+].map(ingredientNameKey));
+
+export function isPantryIngredient(name: string): boolean {
+	return PANTRY_KEYS.has(ingredientNameKey(name));
+}

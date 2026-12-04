@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fridgeHas, fridgeItemFor, fridgeItemsUsedBy, mergeFridges } from '@/lib/utils/fridge';
+import { fridgeHas, fridgeItemFor, fridgeItemsUsedBy, isPantryIngredient, mergeFridges } from '@/lib/utils/fridge';
 
 test('mergeFridges : sans doublon ni pluriel, espaces nettoyés', () => {
 	assert.deepEqual(mergeFridges(['Œufs', 'Poireaux'], ['oeuf', 'poireau', 'Farine']), ['Œufs', 'Poireaux', 'Farine']);
@@ -31,4 +31,9 @@ test('fridgeItemFor : article du frigo qui couvre un ingrédient', () => {
 	// Moins de 4 lettres : pas de correspondance partielle (« ail » n'est pas dans « Caille »)
 	assert.equal(fridgeItemFor(fridge, 'Caille'), undefined);
 	assert.equal(fridgeItemFor([], 'Ail'), undefined);
+});
+
+test('isPantryIngredient : sel, poivre, eau et huiles toujours au placard', () => {
+	assert.deepEqual(['Sel', 'Poivre noir', "Huile d'olive", 'Eau', 'Fleur de sel'].map(isPantryIngredient), [true, true, true, true, true]);
+	assert.deepEqual(['Beurre', 'Vinaigre', 'Huile de sésame'].map(isPantryIngredient), [false, false, false]);
 });

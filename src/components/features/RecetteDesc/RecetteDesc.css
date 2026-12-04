@@ -1131,3 +1131,77 @@
 	font-size: 0.8rem;
 	font-weight: 400;
 }
+
+/* « Vous avez déjà 4 ingrédients sur 6 dans votre frigo » (connecté) */
+.recipe-fridge-match {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-bottom: 1.5rem;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--primary-color);
+	border-left-width: 4px;
+	border-radius: 12px;
+	background: var(--surface-card);
+}
+
+.recipe-fridge-match p {
+	margin: 0;
+}
+
+.recipe-fridge-match-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--text-color);
+	font-weight: 600;
+}
+
+.recipe-fridge-match-title .pi {
+	color: var(--primary-color);
+}
+
+.recipe-fridge-match-missing {
+	color: var(--text-color-secondary);
+	font-size: 0.95rem;
+}
+
+.recipe-fridge-match-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.recipe-fridge-match-add {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid var(--primary-color);
+	border-radius: var(--border-radius);
+	background: var(--primary-color);
+	color: var(--primary-color-text, #fff);
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.recipe-fridge-match-add:hover {
+	background: var(--primary-600, var(--primary-color)) !important;
+	color: var(--primary-color-text, #fff);
+}
+
+.recipe-fridge-match-link {
+	color: var(--primary-color);
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+/* Ingrédient déjà au frigo, dans la liste de la recette */
+.recipe-ingredient-in-fridge {
+	margin-left: 0.4rem;
+	color: var(--green-500, #22c55e);
+	font-size: 0.75rem;
+}

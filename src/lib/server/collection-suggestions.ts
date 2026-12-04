@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { getFirebaseAdminDb } from '@/lib/config/firebase-admin';
 import { RECIPE_LISTS_TAG, toCard, type RecipeCardData } from '@/lib/server/listings';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
-import { fridgeKeyMatches } from '@/lib/utils/fridge';
+import { PANTRY_KEYS, fridgeKeyMatches } from '@/lib/utils/fridge';
 import type { Ingredient } from '@/types/recipe.types';
 
 /** Recette proposée pour compléter une collection, ou pour cuisiner ce qu'on a dans le frigo */
@@ -30,15 +30,6 @@ interface IngredientEntry {
 interface RecipeWithIngredients extends RecipeCardData {
 	ingredients: IngredientEntry[];
 }
-
-/**
- * Ingrédients du placard, ignorés dans le calcul : presque toutes les recettes en ont,
- * ils feraient passer n'importe quelle recette pour « proche ».
- */
-const PANTRY_KEYS = new Set([
-	'sel', 'poivre', 'selfin', 'grossel', 'fleurdesel', 'poivrenoir', 'selpoivre', 'seletpoivre',
-	'eau', 'huile', 'huiledolive', 'huilevegetale', 'huiledetournesol'
-].map(ingredientNameKey));
 
 /** Nombre de suggestions renvoyées */
 const SUGGESTION_COUNT = 6;
