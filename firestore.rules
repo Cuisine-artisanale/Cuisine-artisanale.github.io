@@ -80,6 +80,17 @@ service cloud.firestore {
                             && isValidCollection(request.resource.data);
     }
 
+    // === Frigo (page /frigo) ===
+    // Un seul document « current » : les ingrédients saisis, retrouvés sur tous les appareils du compte.
+    match /users/{userId}/fridge/{docId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() && request.auth.uid == userId
+                            && docId == 'current'
+                            && request.resource.data.keys().hasOnly(['ingredients', 'updatedAt'])
+                            && request.resource.data.ingredients is list
+                            && request.resource.data.ingredients.size() <= 20;
+    }
+
     // === Profils publics ===
     // Copie de la partie publique de /users, écrite uniquement par la Cloud Function syncPublicProfile.
     match /publicProfiles/{userId} {

@@ -156,6 +156,25 @@
 	color: var(--primary-color);
 }
 
+/* Enregistrement sur le compte */
+.fridge-account {
+	margin: 0;
+	color: var(--text-color-secondary);
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.fridge-account .pi {
+	margin-right: 0.4rem;
+	color: var(--primary-color);
+	vertical-align: -0.1em;
+}
+
+.fridge-account a {
+	color: var(--primary-color);
+	font-weight: 600;
+}
+
 /* Résultats */
 .fridge-results {
 	margin-top: 1rem;

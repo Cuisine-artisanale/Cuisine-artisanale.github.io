@@ -1,6 +1,8 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
@@ -15,12 +17,49 @@ interface FridgeSearchProps {
 
 /** Contenu du frigo gardé sur l'appareil (pas de compte nécessaire) */
 const STORAGE_KEY = 'cuisine-artisanale:frigo';
+/**
+ * Compte avec lequel le frigo de l'appareil est déjà fusionné. À la connexion : même compte, le frigo
+ * du compte fait foi (un ingrédient retiré ailleurs ne revient pas) ; sinon, les deux sont réunis.
+ */
+const LINKED_ACCOUNT_KEY = 'cuisine-artisanale:frigo-compte';
+/** Délai avant d'enregistrer sur le compte (regroupe les ajouts rapides) */
+const SAVE_DELAY = 800;
 const MAX_INGREDIENTS = 20;
 const MAX_LENGTH = 60;
 /** Exemples proposés quand le frigo est vide */
 const EXAMPLES = ['Poireaux', 'Crème fraîche', 'Lardons', 'Œufs', 'Pommes de terre', 'Fromage'];
 
 const CollectionPicker = dynamic(() => import('@/components/features/CollectionPicker/CollectionPicker'), { ssr: false });
+
+/** Réunit deux frigos sans doublon (« Œufs » = « oeuf »), dans la limite de MAX_INGREDIENTS */
+function mergeFridges(first: string[], second: string[]): string[] {
+	const merged: string[] = [];
+	const keys = new Set<string>();
+	for (const name of [...first, ...second]) {
+		const key = ingredientNameKey(name);
+		if (!key || keys.has(key) || merged.length >= MAX_INGREDIENTS) continue;
+		keys.add(key);
+		merged.push(name);
+	}
+	return merged;
+}
+
+function readStorage(key: string): string | null {
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+function writeStorage(key: string, value: string | null): void {
+	try {
+		if (value === null) localStorage.removeItem(key);
+		else localStorage.setItem(key, value);
+	} catch {
+		// Navigation privée ou stockage plein : rien de grave
+	}
+}
 
 type Results =
 	| { status: 'idle' }
@@ -33,7 +72,18 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 	const [restored, setRestored] = useState(false);
 	const [input, setInput] = useState('');
 	const [results, setResults] = useState<Results>({ status: 'idle' });
-	const { user } = useAuth();
+	const { user, loading: authLoading } = useAuth();
+	const pathname = usePathname();
+	/** Compte sur lequel le frigo est enregistré (une fois celui du compte lu et fusionné) */
+	const [accountUid, setAccountUid] = useState<string | null>(null);
+	const [accountError, setAccountError] = useState(false);
+	/** Dernière version enregistrée sur le compte, pour ne pas réécrire la même chose */
+	const lastSaved = useRef<string | null>(null);
+	/** Frigo actuel, lu quand celui du compte arrive (sans relancer la lecture à chaque ajout) */
+	const ingredientsRef = useRef(ingredients);
+	useEffect(() => {
+		ingredientsRef.current = ingredients;
+	}, [ingredients]);
 	/** Recette dont on choisit les collections (connecté seulement) */
 	const [pickerRecipeId, setPickerRecipeId] = useState<string | null>(null);
 	const { showToast } = useToast();
@@ -89,6 +139,64 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 			// Navigation privée ou stockage plein : le frigo ne sera simplement pas retenu
 		}
 	}, [ingredients, restored]);
+
+	// Connecté : on lit le frigo du compte et on le fusionne avec celui de l'appareil
+	const uid = user?.uid ?? null;
+	useEffect(() => {
+		if (!restored || authLoading) return;
+		setAccountError(false);
+		if (!uid) {
+			// Déconnecté : le frigo reste sur l'appareil ; à la prochaine connexion, il sera réuni à celui du compte
+			setAccountUid(null);
+			lastSaved.current = null;
+			writeStorage(LINKED_ACCOUNT_KEY, null);
+			return;
+		}
+
+		let cancelled = false;
+		import('@/lib/services/fridge.service')
+			.then(({ getAccountFridge }) => getAccountFridge(uid))
+			.then((account) => {
+				if (cancelled) return;
+				const linked = readStorage(LINKED_ACCOUNT_KEY) === uid;
+				const next = linked && account
+					? account.slice(0, MAX_INGREDIENTS)
+					: mergeFridges(ingredientsRef.current, account ?? []);
+				// Si la fusion diffère du compte, l'enregistrement ci-dessous s'en charge
+				lastSaved.current = JSON.stringify(account ?? []);
+				writeStorage(LINKED_ACCOUNT_KEY, uid);
+				setIngredients(next);
+				setAccountUid(uid);
+			})
+			.catch((error) => {
+				if (cancelled) return;
+				console.error('Frigo du compte indisponible :', error);
+				setAccountError(true);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [restored, authLoading, uid]);
+
+	// Chaque changement est enregistré sur le compte (après un court délai)
+	useEffect(() => {
+		if (!accountUid) return;
+		const json = JSON.stringify(ingredients);
+		if (json === lastSaved.current) return;
+		const timer = setTimeout(() => {
+			import('@/lib/services/fridge.service')
+				.then(({ saveAccountFridge }) => saveAccountFridge(accountUid, ingredients))
+				.then(() => {
+					lastSaved.current = json;
+					setAccountError(false);
+				})
+				.catch((error) => {
+					console.error('Frigo non enregistré sur le compte :', error);
+					setAccountError(true);
+				});
+		}, SAVE_DELAY);
+		return () => clearTimeout(timer);
+	}, [ingredients, accountUid]);
 
 	// Recettes recalculées à chaque changement (petit délai pour grouper les ajouts rapides)
 	useEffect(() => {
@@ -192,6 +300,30 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 						))}
 					</div>
 				)
+			)}
+
+			{restored && !authLoading && (
+				<p className="fridge-account">
+					{accountError ? (
+						<>
+							<span className="pi pi-exclamation-circle" aria-hidden="true"></span>
+							Frigo gardé sur cet appareil : l&apos;enregistrement sur votre compte a échoué, il sera retenté au prochain changement.
+						</>
+					) : uid ? (
+						accountUid === uid && (
+							<>
+								<span className="pi pi-cloud" aria-hidden="true"></span>
+								Enregistré sur votre compte : retrouvez-le sur tous vos appareils.
+							</>
+						)
+					) : (
+						<>
+							<span className="pi pi-cloud" aria-hidden="true"></span>
+							<Link href={`/login?redirect=${encodeURIComponent(pathname || '/frigo')}`}>Connectez-vous</Link>
+							{' '}pour retrouver votre frigo sur tous vos appareils.
+						</>
+					)}
+				</p>
 			)}
 
 			<section className="fridge-results" aria-live="polite" aria-busy={results.status === 'loading'}>
