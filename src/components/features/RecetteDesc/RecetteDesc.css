@@ -1205,3 +1205,47 @@
 	color: var(--green-500, #22c55e);
 	font-size: 0.75rem;
 }
+
+/* Fenêtre « Ajouter les ingrédients à votre liste de course » */
+.add-ingredients-intro {
+	margin-bottom: 1rem;
+	color: var(--text-color-secondary);
+}
+
+.add-ingredients-part-title {
+	margin-bottom: 0.5rem;
+	color: var(--text-color);
+}
+
+.ingredient-item {
+	display: flex;
+	align-items: center;
+	padding: 0.75rem;
+	margin-bottom: 0.5rem;
+	background: var(--surface-ground);
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	transition: background 0.2s;
+}
+
+.ingredient-item:hover {
+	background: var(--surface-hover);
+}
+
+.ingredient-item-checkbox {
+	margin-right: 1rem;
+}
+
+.ingredient-item-body {
+	flex: 1;
+}
+
+.ingredient-item-name {
+	font-weight: 500;
+	color: var(--text-color);
+}
+
+.ingredient-item-amount {
+	font-size: 0.9rem;
+	color: var(--text-color-secondary);
+}
