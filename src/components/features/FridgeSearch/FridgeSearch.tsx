@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
+import { trackEvent } from '@/lib/analytics/track';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, FRIDGE_STORAGE_KEY, fridgeItemsUsedBy, mergeFridges } from '@/lib/utils/fridge';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
@@ -88,6 +89,7 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 				showToast({ severity: 'info', summary: 'Déjà sur votre liste', detail: `Les ingrédients de « ${s.title} » y sont déjà` });
 			} else {
 				await addIngredientsToShoppingList(user.uid, s.missingItems, s.recetteId, s.title);
+				trackEvent('fridge_missing_to_list');
 				showToast({
 					severity: 'success',
 					summary: 'Liste de course',
@@ -235,6 +237,33 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 		};
 	}, [accountUid]);
 
+	// Lien « /frigo?ajouter=Œufs,Crème » (guide anti-gaspi) : ingrédients ajoutés au frigo, une fois
+	// celui de l'appareil et celui du compte chargés (sinon la synchronisation les effacerait)
+	const linkIngredients = useRef<string[] | null>(null);
+	useEffect(() => {
+		const param = new URLSearchParams(window.location.search).get('ajouter');
+		if (param) linkIngredients.current = param.split(',').map((i) => i.trim()).filter(Boolean).slice(0, MAX_INGREDIENTS);
+	}, []);
+	useEffect(() => {
+		const toAdd = linkIngredients.current;
+		if (!toAdd || !restored || authLoading) return;
+		if (uid && accountUid !== uid && !accountError) return;
+		linkIngredients.current = null;
+		window.history.replaceState(null, '', window.location.pathname);
+		const before = ingredientsRef.current;
+		const next = mergeFridges(before, toAdd);
+		const added = next.length - before.length;
+		setIngredients(next);
+		if (added > 0) trackEvent('fridge_add');
+		showToast({
+			severity: added < toAdd.length && next.length >= MAX_INGREDIENTS ? 'warn' : 'success',
+			summary: 'Ajouté au frigo',
+			detail: added > 0
+				? `${added} ingrédient${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''} : retirez d'un clic ceux que vous n'avez pas`
+				: 'Ces ingrédients étaient déjà dans votre frigo'
+		});
+	}, [restored, authLoading, uid, accountUid, accountError, showToast]);
+
 	// Recettes recalculées à chaque changement (petit délai pour grouper les ajouts rapides)
 	useEffect(() => {
 		if (!restored) return;
@@ -277,6 +306,8 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 
 	const handleSubmit = (event: React.FormEvent) => {
 		event.preventDefault();
+		// Une saisie compte pour un ajout, même avec plusieurs ingrédients
+		if (input.trim()) trackEvent('fridge_add');
 		// « poireaux, crème » : plusieurs ingrédients d'un coup
 		input.split(/[,;]/).forEach(addIngredient);
 	};
@@ -303,6 +334,7 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 		const removed = new Set(cooked.selected);
 		setIngredients((current) => current.filter((i) => !removed.has(i)));
 		setCooked(null);
+		trackEvent('fridge_cooked');
 		showToast({
 			severity: 'success',
 			summary: 'Bon appétit !',
@@ -359,7 +391,7 @@ export default function FridgeSearch({ knownIngredients }: FridgeSearchProps) {
 					<div className="fridge-examples">
 						<span>Par exemple :</span>
 						{EXAMPLES.map((name) => (
-							<button key={name} type="button" onClick={() => addIngredient(name)}>
+							<button key={name} type="button" onClick={() => { addIngredient(name); trackEvent('fridge_add'); }}>
 								<span className="pi pi-plus" aria-hidden="true"></span>
 								{name}
 							</button>

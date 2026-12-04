@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useUnits } from '@/hooks/useUnits';
 import RequireEmailVerification from '@/components/ui/RequireEmailVerification/RequireEmailVerification';
 import { getCollection } from '@/lib/services/collections.service';
+import { trackEvent } from '@/lib/analytics/track';
 import { AISLES, groupByAisle, guessAisle, type AisleId } from '@/lib/utils/aisles';
 import { fridgeItemFor } from '@/lib/utils/fridge';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
@@ -78,6 +79,18 @@ export default function PrintWeekMenuPage() {
 
 		return () => { cancelled = true; };
 	}, [uid, collectionId]);
+
+	// Compte les impressions, par le bouton comme par Ctrl+P (une fois par page ouverte)
+	useEffect(() => {
+		let counted = false;
+		const onBeforePrint = () => {
+			if (counted) return;
+			counted = true;
+			trackEvent('menu_print');
+		};
+		window.addEventListener('beforeprint', onBeforePrint);
+		return () => window.removeEventListener('beforeprint', onBeforePrint);
+	}, []);
 
 	const recipes = state.status === 'ready' ? state.recipes : null;
 	const portions = state.status === 'ready' ? state.collection.portions : undefined;

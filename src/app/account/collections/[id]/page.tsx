@@ -29,6 +29,7 @@ import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
 import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
 import { fridgeItemFor } from '@/lib/utils/fridge';
+import { trackEvent } from '@/lib/analytics/track';
 import {
 	baseServingsOf,
 	MAX_SERVINGS,
@@ -327,6 +328,7 @@ export default function CollectionDetailPage() {
 					await addIngredientsToShoppingList(uid, ingredients, recipe.id, recipe.title);
 				}
 			}
+			trackEvent('list_add');
 			showToast({
 				severity: 'success',
 				summary: 'Liste de course',

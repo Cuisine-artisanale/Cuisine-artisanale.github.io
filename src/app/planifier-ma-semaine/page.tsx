@@ -170,6 +170,9 @@ export default function PlanifierMaSemainePage() {
 				<Link href="/frigo" className="planning-guide-secondary">
 					Ou partir de ce que j&apos;ai dans le frigo
 				</Link>
+				<Link href="/recettes-anti-gaspi" className="planning-guide-secondary">
+					Des recettes anti-gaspi pour les restes
+				</Link>
 			</p>
 		</div>
 	);

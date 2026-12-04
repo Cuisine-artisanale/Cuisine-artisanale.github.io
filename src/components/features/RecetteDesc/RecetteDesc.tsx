@@ -615,6 +615,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				recette.title
 			);
 
+			trackEvent('list_add');
 			setShowAddIngredientsDialog(false);
 			showToast({
 				severity: 'success',
@@ -1002,7 +1003,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				)}
 				</div>
 				{recette && user && (
-					<FridgeMatch recipeParts={recette.recipeParts} fridge={myFridge} onAddMissing={openShoppingDialog} />
+					<FridgeMatch recipeParts={recette.recipeParts} fridge={myFridge} onAddMissing={() => { trackEvent('recipe_missing_to_list'); openShoppingDialog(); }} />
 				)}
 				{recette?.recipeParts.map((part, index) => (
 				<section key={index} className="recipe-part">

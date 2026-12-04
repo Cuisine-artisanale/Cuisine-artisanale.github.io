@@ -24,7 +24,7 @@ export const SOURCE_LABELS: Record<TrafficSource, string> = {
 };
 
 export const LANDING_PAGES = [
-	'accueil', 'recette', 'liste', 'regions', 'region', 'departement', 'import-tiktok', 'carnet', 'autre',
+	'accueil', 'recette', 'liste', 'regions', 'region', 'departement', 'import-tiktok', 'frigo', 'guide', 'carnet', 'autre',
 ] as const;
 export type LandingPage = (typeof LANDING_PAGES)[number];
 
@@ -36,19 +36,40 @@ export const PAGE_LABELS: Record<LandingPage, string> = {
 	region: 'Page région',
 	departement: 'Page département',
 	'import-tiktok': 'Présentation import TikTok',
+	frigo: 'Mon frigo',
+	guide: 'Guides (semaine, frigo)',
 	carnet: 'Carnet / compte',
 	autre: 'Autres pages',
 };
 
 /** Événements envoyés par le navigateur */
-export const CLIENT_EVENTS = ['signup', 'pin_click'] as const;
+export const CLIENT_EVENTS = [
+	'signup', 'pin_click',
+	// Fonctions frigo et liste de course
+	'fridge_add', 'fridge_cooked', 'fridge_missing_to_list', 'recipe_missing_to_list',
+	'list_add', 'list_to_fridge', 'aisle_change', 'menu_print',
+] as const;
+/** Événements d'usage des fonctions (section « Fonctions utilisées » de l'admin) */
+export const FEATURE_EVENTS = [
+	'fridge_add', 'fridge_cooked', 'fridge_missing_to_list', 'recipe_missing_to_list',
+	'list_add', 'list_to_fridge', 'aisle_change', 'menu_print',
+] as const satisfies readonly (typeof CLIENT_EVENTS)[number][];
 /** Événements enregistrés par le serveur (routes d'import) */
 export const SERVER_EVENTS = ['import_analyzed', 'import_saved'] as const;
-export type TrafficEvent = (typeof CLIENT_EVENTS)[number] | (typeof SERVER_EVENTS)[number];
+export type ClientEvent = (typeof CLIENT_EVENTS)[number];
+export type TrafficEvent = ClientEvent | (typeof SERVER_EVENTS)[number];
 
 export const EVENT_LABELS: Record<TrafficEvent, string> = {
 	signup: 'Inscriptions',
 	pin_click: 'Clics « Épingler »',
+	fridge_add: 'Ingrédients ajoutés au frigo',
+	fridge_cooked: "« Je l'ai cuisinée »",
+	fridge_missing_to_list: 'Frigo : manquants ajoutés à la liste',
+	recipe_missing_to_list: 'Fiche : « Ajouter ce qui manque »',
+	list_add: 'Ajouts à la liste de course',
+	list_to_fridge: '« Ranger au frigo »',
+	aisle_change: 'Rayons changés',
+	menu_print: 'Menus imprimés',
 	import_analyzed: 'Vidéos analysées',
 	import_saved: 'Recettes importées',
 };
@@ -108,6 +129,8 @@ export function landingPageOf(pathname: string): LandingPage {
 	}
 	if (first === 'regions') return third ? 'departement' : second ? 'region' : 'regions';
 	if (first === 'import-tiktok') return 'import-tiktok';
+	if (first === 'frigo') return 'frigo';
+	if (first === 'planifier-ma-semaine' || first === 'recettes-anti-gaspi') return 'guide';
 	if (first === 'carnet' || first === 'account') return 'carnet';
 	return 'autre';
 }

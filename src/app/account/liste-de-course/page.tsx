@@ -14,6 +14,7 @@ import {
 } from '@/lib/services/shopping.service';
 import type { ShoppingList, ShoppingListItem } from '@/types/shopping.types';
 import { itemRecipes } from '@/lib/utils/shopping-merge';
+import { trackEvent } from '@/lib/analytics/track';
 import { AISLES, groupByAisle, guessAisle, isAisleId, type AisleId } from '@/lib/utils/aisles';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 import { Button } from 'primereact/button';
@@ -137,6 +138,7 @@ export default function ListeDeCoursePage() {
 		try {
 			const { setAisleChoice } = await import('@/lib/services/aisle-choices.service');
 			await setAisleChoice(user.uid, item.name, aisle);
+			trackEvent('aisle_change');
 			if (item.aisle) await updateShoppingListItem(shoppingList.id, item.id, { aisle: undefined });
 		} catch (error) {
 			console.error("Error changing item aisle:", error);
@@ -323,6 +325,7 @@ export default function ListeDeCoursePage() {
 							items: current.items.filter(item => !removedIds.includes(item.id))
 						});
 						await removeShoppingListItems(listId, removedIds);
+						trackEvent('list_to_fridge');
 					}
 					const already = stored.length - added;
 					showToast({

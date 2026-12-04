@@ -41,6 +41,7 @@ const ROUTE_LABELS: Record<string, string> = {
 	map: "Carte",
 	frigo: "Mon frigo",
 	"planifier-ma-semaine": "Planifier ma semaine",
+	"recettes-anti-gaspi": "Recettes anti-gaspi",
 	regions: "Régions",
 	"import-tiktok": "Import TikTok",
 };

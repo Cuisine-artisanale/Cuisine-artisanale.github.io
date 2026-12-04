@@ -8,6 +8,7 @@
  * viennent les gens qui s'inscrivent ou importent, même s'ils reviennent plus tard.
  */
 import {
+	type ClientEvent,
 	type TrafficSource,
 	isTrafficSource,
 	landingPageOf,
@@ -88,6 +89,6 @@ export function trackRecipeView(recipeId: string) {
 }
 
 /** Action à compter, rattachée au canal de la première visite. */
-export function trackEvent(event: 'signup' | 'pin_click') {
+export function trackEvent(event: ClientEvent) {
 	send({ type: 'event', event, source: getFirstSource() });
 }

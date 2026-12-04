@@ -4,6 +4,7 @@ import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/config/firebase';
 import {
 	EVENT_LABELS,
+	FEATURE_EVENTS,
 	LANDING_PAGES,
 	PAGE_LABELS,
 	SOURCE_LABELS,
@@ -86,7 +87,13 @@ export default function TraficPage() {
 			.sort((a, b) => (visits[b] || 0) - (visits[a] || 0));
 		const pages = LANDING_PAGES.filter((page) => landings[page]).sort((a, b) => landings[b] - landings[a]);
 
-		return { visits, landings, events, sources, pages, totalVisits: sum(visits) };
+		// Usage des fonctions frigo et liste : totaux de la période, tous canaux confondus
+		const features = FEATURE_EVENTS.map((event) => ({
+			event,
+			total: selected.reduce((n, day) => n + sum(day.events[event]), 0),
+		}));
+
+		return { visits, landings, events, sources, pages, features, totalVisits: sum(visits) };
 	}, [days, period]);
 
 	const figures = [
@@ -190,6 +197,32 @@ export default function TraficPage() {
 											<td>{PAGE_LABELS[page]}</td>
 											<td>{fmt(stats.landings[page])}</td>
 											<td>{stats.totalVisits ? `${Math.round((stats.landings[page] / stats.totalVisits) * 100)} %` : '–'}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section aria-labelledby="trafic-features">
+						<h2 id="trafic-features">Fonctions utilisées</h2>
+						<p className="trafic-help">
+							Frigo, liste de course et menu de la semaine : nombre d&apos;utilisations sur la période (comptées
+							depuis la mise en ligne de cette mesure).
+						</p>
+						<div className="table-container">
+							<table>
+								<thead>
+									<tr>
+										<th>Fonction</th>
+										<th>Utilisations</th>
+									</tr>
+								</thead>
+								<tbody>
+									{stats.features.map(({ event, total }) => (
+										<tr key={event}>
+											<td>{EVENT_LABELS[event]}</td>
+											<td>{fmt(total)}</td>
 										</tr>
 									))}
 								</tbody>

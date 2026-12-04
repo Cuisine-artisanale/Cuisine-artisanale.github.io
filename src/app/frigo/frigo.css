@@ -31,3 +31,12 @@
 		font-size: 1.6rem;
 	}
 }
+
+.frigo-header p.frigo-header-more {
+	margin-top: 0.5rem;
+}
+
+.frigo-header-more a {
+	color: var(--primary-color);
+	font-weight: 600;
+}

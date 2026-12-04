@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import Breadcrumb from '@/components/layout/Breadcrumb/Breadcrumb';
 import '@/components/layout/Breadcrumb/Breadcrumb.css';
 import FridgeSearch from '@/components/features/FridgeSearch/FridgeSearch';
@@ -36,6 +37,9 @@ export default async function FrigoPage() {
 					Ajoutez les ingrédients que vous avez sous la main : on vous propose les recettes qui en utilisent
 					le plus, avec ce qu&apos;il reste à acheter. Sel, poivre, eau et huile sont considérés comme toujours
 					dans le placard.
+				</p>
+				<p className="frigo-header-more">
+					Besoin d&apos;idées ? <Link href="/recettes-anti-gaspi">Recettes anti-gaspi pour les restes les plus courants</Link>
 				</p>
 			</header>
 
