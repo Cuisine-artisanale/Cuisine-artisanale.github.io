@@ -78,35 +78,70 @@ export default function ListeDeCoursePage() {
 		return () => { cancelled = true; };
 	}, []);
 
+	// Rayons choisis par l'utilisateur, retenus par ingrédient sur son compte
+	const [aisleChoices, setAisleChoices] = useState<Map<string, AisleId>>(() => new Map());
+	useEffect(() => {
+		if (!user) return;
+		let cancelled = false;
+		import('@/lib/services/aisle-choices.service')
+			.then(({ getAisleChoices }) => getAisleChoices(user.uid))
+			.then((choices) => { if (!cancelled) setAisleChoices(choices); })
+			.catch((error) => console.error("Error loading aisle choices:", error));
+		return () => { cancelled = true; };
+	}, [user]);
+
 	/** Rayon de l'article sans le choix de l'utilisateur : catalogue, sinon déduit du nom */
 	const defaultAisle = useCallback(
 		(item: ShoppingListItem): AisleId => catalogAisles.get(ingredientNameKey(item.name)) ?? guessAisle(item.name),
 		[catalogAisles]
 	);
 
+	/** Rayon choisi par l'utilisateur (item.aisle : choix fait sur l'article avant que les choix soient retenus) */
+	const chosenAisle = useCallback(
+		(item: ShoppingListItem): AisleId | undefined => aisleChoices.get(ingredientNameKey(item.name)) ?? item.aisle,
+		[aisleChoices]
+	);
+
 	// Dans chaque rayon, ce qui reste à prendre d'abord, les articles cochés en bas
 	const aisleGroups = useMemo(
 		() => groupByAisle(
 			[...(shoppingList?.items ?? [])].sort((a, b) => Number(a.checked) - Number(b.checked)),
-			(item) => item.aisle ?? defaultAisle(item)
+			(item) => chosenAisle(item) ?? defaultAisle(item)
 		),
-		[shoppingList, defaultAisle]
+		[shoppingList, chosenAisle, defaultAisle]
 	);
 
-	/** Range l'article dans un autre rayon ; une valeur vide revient au rayon automatique */
+	/**
+	 * Range l'ingrédient dans un autre rayon, pour cet article et les prochains du même nom ;
+	 * une valeur vide revient au rayon automatique.
+	 */
 	const handleChangeAisle = async (item: ShoppingListItem, value: string) => {
-		if (!shoppingList) return;
-		const aisle = isAisleId(value) ? value : undefined;
-		const setAisle = (next: AisleId | undefined) => setShoppingList((current) => current && {
-			...current,
-			items: current.items.map(i => (i.id === item.id ? { ...i, aisle: next } : i))
+		if (!shoppingList || !user) return;
+		const aisle = isAisleId(value) ? value : null;
+		const key = ingredientNameKey(item.name);
+		const previous = aisleChoices.get(key);
+		const setChoice = (next: AisleId | null | undefined) => setAisleChoices((current) => {
+			const updated = new Map(current);
+			if (next) updated.set(key, next);
+			else updated.delete(key);
+			return updated;
 		});
-		setAisle(aisle);
+		setChoice(aisle);
+		// L'ancien choix enregistré sur l'article est remplacé par celui du compte
+		if (item.aisle) {
+			setShoppingList((current) => current && {
+				...current,
+				items: current.items.map(i => (i.id === item.id ? { ...i, aisle: undefined } : i))
+			});
+		}
 		try {
-			await updateShoppingListItem(shoppingList.id, item.id, { aisle });
+			const { setAisleChoice } = await import('@/lib/services/aisle-choices.service');
+			await setAisleChoice(user.uid, item.name, aisle);
+			if (item.aisle) await updateShoppingListItem(shoppingList.id, item.id, { aisle: undefined });
 		} catch (error) {
 			console.error("Error changing item aisle:", error);
-			setAisle(item.aisle);
+			setChoice(previous);
+			fetchShoppingList();
 			showToast({
 				severity: 'error',
 				summary: 'Erreur',
@@ -432,7 +467,7 @@ export default function ListeDeCoursePage() {
 												<label className="item-aisle" title="Changer de rayon">
 													<i className="pi pi-arrow-right-arrow-left" aria-hidden="true"></i>
 													<select
-														value={item.aisle ?? ''}
+														value={chosenAisle(item) ?? ''}
 														onChange={(e) => handleChangeAisle(item, e.target.value)}
 														aria-label={`Rayon de ${item.name}`}
 													>

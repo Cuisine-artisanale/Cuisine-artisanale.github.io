@@ -27,7 +27,7 @@ export interface ShoppingListItem {
 	recipeTitle?: string; // Titre de la première recette d'origine (optionnel)
 	/** Toutes les recettes d'origine d'une ligne fusionnée (absent sur les anciennes lignes) */
 	recipes?: ShoppingItemRecipe[];
-	/** Rayon choisi par l'utilisateur ; sinon celui du catalogue ou déduit du nom */
+	/** Ancien choix de rayon fait sur l'article ; désormais retenu par ingrédient sur le compte (aisle-choices.service) */
 	aisle?: AisleId;
 	createdAt: FirestoreDate;
 }

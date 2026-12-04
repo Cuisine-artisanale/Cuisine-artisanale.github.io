@@ -91,6 +91,17 @@ service cloud.firestore {
                             && request.resource.data.ingredients.size() <= 20;
     }
 
+    // === Rayons de la liste de course ===
+    // Un seul document « aisles » : le rayon choisi par l'utilisateur pour chaque ingrédient (byKey).
+    match /users/{userId}/shopping/{docId} {
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create, update: if isSignedIn() && request.auth.uid == userId
+                            && docId == 'aisles'
+                            && request.resource.data.keys().hasOnly(['byKey', 'updatedAt'])
+                            && request.resource.data.byKey is map
+                            && request.resource.data.byKey.size() <= 500;
+    }
+
     // === Profils publics ===
     // Copie de la partie publique de /users, écrite uniquement par la Cloud Function syncPublicProfile.
     match /publicProfiles/{userId} {
