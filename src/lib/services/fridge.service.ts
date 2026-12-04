@@ -1,5 +1,5 @@
 import { loadFirestore } from '@/lib/config/firestore-lazy';
-import { FRIDGE_MAX_INGREDIENTS, fridgeHas, mergeFridges } from '@/lib/utils/fridge';
+import { FRIDGE_MAX_INGREDIENTS, FRIDGE_STORAGE_KEY, fridgeHas, mergeFridges } from '@/lib/utils/fridge';
 
 /**
  * Frigo de la page /frigo enregistré sur le compte : users/{uid}/fridge/current.
@@ -41,4 +41,16 @@ export const addToAccountFridge = async (
 		added: next.length - current.length,
 		full: names.filter((name) => !fridgeHas(next, name))
 	};
+};
+
+/** Frigo à prendre en compte : celui du compte, sinon celui retenu sur l'appareil (page /frigo) */
+export const getCurrentFridge = async (userId: string): Promise<string[]> => {
+	const account = await getAccountFridge(userId);
+	if (account) return account;
+	try {
+		const saved: unknown = JSON.parse(localStorage.getItem(FRIDGE_STORAGE_KEY) || '[]');
+		return Array.isArray(saved) ? saved.filter((i): i is string => typeof i === 'string') : [];
+	} catch {
+		return [];
+	}
 };

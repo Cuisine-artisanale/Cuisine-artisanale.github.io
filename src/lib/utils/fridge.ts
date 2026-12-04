@@ -1,5 +1,7 @@
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
 
+/** Frigo retenu sur l'appareil (localStorage), aussi lu hors de la page /frigo */
+export const FRIDGE_STORAGE_KEY = 'cuisine-artisanale:frigo';
 /** Nombre d'ingrédients que peut contenir le frigo (même limite dans firestore.rules) */
 export const FRIDGE_MAX_INGREDIENTS = 20;
 /** Longueur maximale d'un nom d'ingrédient du frigo */
@@ -47,4 +49,14 @@ export function fridgeItemsUsedBy(fridge: string[], recipeIngredients: string[])
 export function fridgeHas(fridge: string[], name: string): boolean {
 	const key = ingredientNameKey(name);
 	return fridge.some((i) => ingredientNameKey(i) === key);
+}
+
+/** Ingrédient du frigo qui couvre cet ingrédient de recette (« Œufs » pour « Jaunes d'œufs »), sinon undefined */
+export function fridgeItemFor(fridge: string[], recipeIngredient: string): string | undefined {
+	const recipeKey = ingredientNameKey(recipeIngredient);
+	if (!recipeKey) return undefined;
+	return fridge.find((name) => {
+		const key = ingredientNameKey(name);
+		return Boolean(key) && fridgeKeyMatches(key, recipeKey);
+	});
 }

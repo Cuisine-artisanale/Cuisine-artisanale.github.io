@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { getRecipeUrl } from '@/lib/utils/recipe-url';
+import { fridgeItemFor } from '@/lib/utils/fridge';
 import { formatAmount, isConvertibleToMetric, resolveUnit, type UnitDef } from '@/lib/utils/units';
 import { useUnitPreference } from '@/hooks/useUnitPreference';
 import { revalidateRecipe } from '@/lib/utils/revalidate-recipe';
@@ -105,6 +106,8 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 	const [showCollectionPicker, setShowCollectionPicker] = useState(false);
 	const [todoCheck, setTodoCheck] = useState(0);
 	const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
+	// Frigo de l'utilisateur : ce qu'il a déjà n'est pas coché d'office pour la liste de course
+	const [fridgeItems, setFridgeItems] = useState<string[]>([]);
 
 	// ---- Ajustement des portions ----
 	// Avec un nombre de personnes renseigné : on choisit le nombre de personnes.
@@ -276,8 +279,24 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 	// Recette du carnet : la liste de courses se remplit sans passer par « À faire »
 	const openShoppingDialog = () => {
 		if (!recette) return;
-		setSelectedIngredients(new Set(recette.recipeParts.flatMap((part) => part.ingredients.map((ing) => ing.id))));
+		openIngredientsDialog(recette.recipeParts.flatMap((part) => part.ingredients));
+	};
+
+	/** Tous les ingrédients cochés, sauf ceux déjà au frigo (décochés dès que le frigo est lu) */
+	const openIngredientsDialog = (ingredients: Ingredient[]) => {
+		setSelectedIngredients(new Set(ingredients.map((ing) => ing.id)));
+		setFridgeItems([]);
 		setShowAddIngredientsDialog(true);
+		if (!user) return;
+		import('@/lib/services/fridge.service')
+			.then(({ getCurrentFridge }) => getCurrentFridge(user.uid))
+			.then((fridge) => {
+				if (fridge.length === 0) return;
+				setFridgeItems(fridge);
+				const inFridge = new Set(ingredients.filter((ing) => fridgeItemFor(fridge, ing.name)).map((ing) => ing.id));
+				setSelectedIngredients((current) => new Set([...current].filter((ingId) => !inFridge.has(ingId))));
+			})
+			.catch((error) => console.error('Frigo non lu :', error));
 	};
 
 	const confirmDelete = () => {
@@ -496,8 +515,7 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 
 			if (allIngredients.length > 0) {
 				// Ouvrir la modal pour proposer d'ajouter les ingrédients
-				setSelectedIngredients(new Set(allIngredients.map(ing => ing.id)));
-				setShowAddIngredientsDialog(true);
+				openIngredientsDialog(allIngredients);
 			} else {
 				showToast({
 					severity: 'success',
@@ -1174,6 +1192,12 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 				<p style={{ marginBottom: '1rem', color: 'var(--text-color-secondary)' }}>
 					Sélectionnez les ingrédients que vous souhaitez ajouter à votre liste de course :
 				</p>
+				{recette?.recipeParts.some((part) => part.ingredients.some((ing) => fridgeItemFor(fridgeItems, ing.name))) && (
+					<p className="add-ingredients-fridge-note">
+						<i className="pi pi-box" aria-hidden="true"></i>
+						Les ingrédients déjà dans votre frigo sont décochés.
+					</p>
+				)}
 				<div className="ingredients-list">
 					{recette?.recipeParts.map((part, partIndex) => (
 						<div key={partIndex} className="ingredients-part">
@@ -1212,6 +1236,12 @@ const RecetteDesc: React.FC<RecetteDescProps> = ({
 											<div style={{ flex: 1 }}>
 												<div style={{ fontWeight: 500, color: 'var(--text-color)' }}>
 													{ingredient.name}
+													{fridgeItemFor(fridgeItems, ingredient.name) && (
+														<span className="ingredient-in-fridge">
+															<i className="pi pi-box" aria-hidden="true"></i>
+															Déjà au frigo
+														</span>
+													)}
 												</div>
 												{amount(ingredient).text && (
 													<div style={{ fontSize: '0.9rem', color: 'var(--text-color-secondary)' }}>

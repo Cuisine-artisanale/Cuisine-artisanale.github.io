@@ -28,6 +28,7 @@ import { addIngredientsToShoppingList, getRecipeIdsOnShoppingList } from '@/lib/
 import { getRecipeStats } from '@/lib/utils/recipe-stats';
 import { formatAmount } from '@/lib/utils/units';
 import { getIngredientOverview } from '@/lib/utils/shared-ingredients';
+import { fridgeItemFor } from '@/lib/utils/fridge';
 import {
 	baseServingsOf,
 	MAX_SERVINGS,
@@ -61,6 +62,8 @@ export default function CollectionDetailPage() {
 	const [addingToList, setAddingToList] = useState(false);
 	/** Choix à faire quand des recettes de la collection sont déjà sur la liste de course */
 	const [pendingAdd, setPendingAdd] = useState<{ already: Recipe[]; missing: Recipe[] } | null>(null);
+	// Ingrédients déjà au frigo : les ajouter quand même à la liste ?
+	const [fridgeCheck, setFridgeCheck] = useState<{ recipes: Recipe[]; inFridge: string[] } | null>(null);
 	const [suggestions, setSuggestions] = useState<CollectionSuggestion[] | null>(null);
 	const [addingSuggestionId, setAddingSuggestionId] = useState<string | null>(null);
 	/** « Pour combien de personnes ? » : appliqué d'un coup aux recettes qui indiquent un nombre de personnes */
@@ -278,19 +281,48 @@ export default function CollectionDetailPage() {
 		}
 	};
 
-	/** Ajoute à la liste de course les ingrédients des recettes données */
+	/**
+	 * Ajoute à la liste de course les ingrédients des recettes données ; si certains sont déjà
+	 * au frigo, on demande d'abord s'il faut les ajouter quand même.
+	 */
 	const addRecipesToShoppingList = async (toAdd: Recipe[]) => {
 		if (!uid || toAdd.length === 0) return;
+		setAddingToList(true);
+		let fridge: string[] = [];
+		try {
+			const { getCurrentFridge } = await import('@/lib/services/fridge.service');
+			fridge = await getCurrentFridge(uid);
+		} catch (error) {
+			// Frigo illisible : on ajoute tout, comme avant
+			console.error('Frigo non lu :', error);
+		}
+		const inFridge = [...new Set(toAdd
+			.flatMap((recipe) => recipe.recipeParts.flatMap((part) => part.ingredients))
+			.map((ing) => fridgeItemFor(fridge, ing.name))
+			.filter((name): name is string => Boolean(name)))];
+		if (inFridge.length > 0) {
+			setAddingToList(false);
+			setFridgeCheck({ recipes: toAdd, inFridge });
+			return;
+		}
+		await addIngredientsOf(toAdd, []);
+	};
+
+	/** Ajoute les ingrédients des recettes, sauf ceux couverts par les articles du frigo donnés */
+	const addIngredientsOf = async (toAdd: Recipe[], skipFridge: string[]) => {
+		if (!uid) return;
 		setAddingToList(true);
 		try {
 			// Une recette après l'autre : chaque ajout relit la liste pour additionner les quantités communes
 			for (const recipe of toAdd) {
 				// Quantités ajustées aux portions choisies (comme depuis la fiche recette)
 				const factor = portionsFactor(recipe, collection.portions?.[recipe.id]);
-				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients).map((ing) => {
-					const a = formatAmount(ing.quantity, index, { unit: ing.unit, unitId: ing.unitId, factor });
-					return { ...ing, quantity: a.quantity, unit: a.unit, ...(a.unitId ? { unitId: a.unitId } : {}) };
-				});
+				const ingredients = recipe.recipeParts.flatMap((part) => part.ingredients)
+					.filter((ing) => !fridgeItemFor(skipFridge, ing.name))
+					.map((ing) => {
+						const a = formatAmount(ing.quantity, index, { unit: ing.unit, unitId: ing.unitId, factor });
+						return { ...ing, quantity: a.quantity, unit: a.unit, ...(a.unitId ? { unitId: a.unitId } : {}) };
+					});
 				if (ingredients.length > 0) {
 					await addIngredientsToShoppingList(uid, ingredients, recipe.id, recipe.title);
 				}
@@ -298,9 +330,10 @@ export default function CollectionDetailPage() {
 			showToast({
 				severity: 'success',
 				summary: 'Liste de course',
-				detail: toAdd.length === 1
+				detail: (toAdd.length === 1
 					? `Les ingrédients de « ${toAdd[0].title} » ont été ajoutés`
-					: `Les ingrédients de ${toAdd.length} recettes ont été ajoutés`
+					: `Les ingrédients de ${toAdd.length} recettes ont été ajoutés`)
+					+ (skipFridge.length > 0 ? `, sauf ce qui est déjà au frigo : ${skipFridge.join(', ')}` : '')
 			});
 		} catch (error) {
 			console.error('Ingrédients non ajoutés :', error);
@@ -398,6 +431,49 @@ export default function CollectionDetailPage() {
 									Pas encore sur la liste : {pendingAdd.missing.map((r) => r.title).join(', ')}.
 								</p>
 							)}
+						</>
+					)}
+				</Dialog>
+				<Dialog
+					header="Déjà dans votre frigo"
+					visible={fridgeCheck !== null}
+					onHide={() => setFridgeCheck(null)}
+					style={{ width: '32rem' }}
+					breakpoints={{ '640px': '95vw' }}
+					dismissableMask
+					footer={fridgeCheck && (
+						<div className="collection-add-choices">
+							<Button label="Annuler" text onClick={() => setFridgeCheck(null)} />
+							<Button
+								label="Les ajouter aussi"
+								outlined
+								onClick={() => {
+									const { recipes } = fridgeCheck;
+									setFridgeCheck(null);
+									addIngredientsOf(recipes, []);
+								}}
+							/>
+							<Button
+								label="Ajouter sans eux"
+								autoFocus
+								onClick={() => {
+									const { recipes, inFridge } = fridgeCheck;
+									setFridgeCheck(null);
+									addIngredientsOf(recipes, inFridge);
+								}}
+							/>
+						</div>
+					)}
+				>
+					{fridgeCheck && (
+						<>
+							<p className="collection-add-intro">
+								Ces ingrédients sont déjà dans votre frigo. Inutile de les racheter, sauf s&apos;il n&apos;en
+								reste pas assez :
+							</p>
+							<ul className="collection-add-list">
+								{fridgeCheck.inFridge.map((name) => <li key={name}>{name}</li>)}
+							</ul>
 						</>
 					)}
 				</Dialog>

@@ -7,7 +7,7 @@ import Recette from '@/components/features/Recette/Recette';
 import { useAuth } from '@/contexts/AuthContext/AuthContext';
 import { useToast } from '@/contexts/ToastContext/ToastContext';
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
-import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, fridgeItemsUsedBy, mergeFridges } from '@/lib/utils/fridge';
+import { FRIDGE_MAX_INGREDIENTS, FRIDGE_MAX_LENGTH, FRIDGE_STORAGE_KEY, fridgeItemsUsedBy, mergeFridges } from '@/lib/utils/fridge';
 import type { CollectionSuggestion } from '@/lib/server/collection-suggestions';
 import './FridgeSearch.css';
 
@@ -17,7 +17,7 @@ interface FridgeSearchProps {
 }
 
 /** Contenu du frigo gardé sur l'appareil (pas de compte nécessaire) */
-const STORAGE_KEY = 'cuisine-artisanale:frigo';
+const STORAGE_KEY = FRIDGE_STORAGE_KEY;
 /**
  * Compte avec lequel le frigo de l'appareil est déjà fusionné. À la connexion : même compte, le frigo
  * du compte fait foi (un ingrédient retiré ailleurs ne revient pas) ; sinon, les deux sont réunis.
