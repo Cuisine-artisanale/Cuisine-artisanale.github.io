@@ -9,13 +9,15 @@ Un push sur `main` déclenche la mise en prod Vercel, et le build Vercel échoue
 
 ## 1. Contrôles obligatoires
 
-Lancer les deux, dans cet ordre :
+Lancer les trois, dans cet ordre :
 
 ```bash
 npm run typecheck
 npx eslint .
+npm test
 ```
 
+- `npm test` lance les tests de `tests/` (fusion de la liste de course, frigo, portions, rayons) avec le lanceur intégré à Node 24, sans dépendance. Quand on change un de ces utilitaires de `src/lib/utils`, ajouter le cas correspondant dans `tests/utils/`.
 - Attendu : **0 erreur**. Les warnings existent déjà (environ 139) : ne pas en ajouter de nouveaux dans les fichiers touchés, ne pas corriger ceux des autres fichiers sans qu'on le demande.
 - Si une commande échoue, corriger puis relancer. Ne jamais annoncer « c'est fait » avec une erreur restante : la montrer.
 

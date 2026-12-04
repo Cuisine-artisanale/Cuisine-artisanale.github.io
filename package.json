@@ -9,6 +9,7 @@
 		"start": "next start",
 		"lint": "eslint .",
 		"typecheck": "tsc --noEmit",
+		"test": "node --import ./tests/alias-hooks.mjs --test \"tests/**/*.test.ts\"",
 		"backfill:public-profiles": "node scripts/backfill-public-profiles.mjs",
 		"backfill:recipe-counters": "node scripts/backfill-recipe-counters.mjs",
 		"migrate:a-faire": "node scripts/migrate-a-faire.mjs",

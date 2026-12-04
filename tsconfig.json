@@ -42,7 +42,8 @@
 	"src/**/*.ts",
 	"src/**/*.tsx",
 	"src/app/**/*.ts",
-	"src/app/**/*.tsx"
+	"src/app/**/*.tsx",
+	"tests/**/*.ts"
 	],
 	"exclude": [
 	"node_modules"
