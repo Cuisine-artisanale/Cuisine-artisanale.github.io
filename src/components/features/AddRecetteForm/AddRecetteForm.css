@@ -451,3 +451,51 @@
 	padding: 0 !important;
 	margin: 0 !important;
 }
+
+/* ---- Relecture par Claude avant l'envoi ---- */
+.recipe-review-anchor {
+	scroll-margin-top: calc(var(--navbar-height, 4rem) + 1rem);
+}
+
+.recipe-review {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--primary-color);
+	border-radius: 12px;
+	background: var(--surface-hover);
+	font-size: 0.95rem;
+}
+
+.recipe-review h2 {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+	font-size: 1.1rem;
+}
+
+.recipe-review h2 .pi {
+	color: var(--primary-color);
+}
+
+.recipe-review ul {
+	margin: 0;
+	padding-left: 1.25rem;
+}
+
+.recipe-review-title {
+	margin: 0.25rem 0 0;
+	font-weight: 600;
+	color: var(--green-700, #15803d);
+}
+
+.recipe-review-title.is-warning {
+	color: var(--orange-700, #c2410c);
+}
+
+.recipe-review-help {
+	margin: 0.25rem 0 0;
+	color: var(--text-color-secondary);
+}

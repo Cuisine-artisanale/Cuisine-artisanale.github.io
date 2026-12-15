@@ -37,6 +37,23 @@ interface RecipePartForm {
 const RECIPE_TYPES = ['Entrée', 'Plat', 'Dessert', 'Boisson'];
 const MAX_IMAGES = 6;
 
+/** Saisie du formulaire, gardée pour « Revenir à ma version » après la relecture */
+interface RecipeSnapshot {
+	title: string;
+	type: string;
+	preparationTime: number | null;
+	cookingTime: number | null;
+	servings: number | null;
+	parts: RecipePartForm[];
+}
+
+/** Relecture par Claude avant l'envoi (/api/recipes/check) */
+interface RecipeReview {
+	corrections: string[];
+	warnings: string[];
+	previous: RecipeSnapshot;
+}
+
 const emptyPart = (): RecipePartForm => ({
 	title: '',
 	ingredients: [{ name: '', quantity: '', unit: '' }],
@@ -87,6 +104,12 @@ const AddRecetteForm: React.FC = () => {
 	const [unitTarget, setUnitTarget] = useState<{ partIndex: number; index: number } | null>(null);
 
 	const [submitting, setSubmitting] = useState(false);
+
+	// ---- Relecture par Claude, une seule fois avant le premier envoi ----
+	const [checking, setChecking] = useState(false);
+	const [review, setReview] = useState<RecipeReview | null>(null);
+	const reviewDone = useRef(false);
+	const formTopRef = useRef<HTMLDivElement>(null);
 
 	// ---- Import TikTok ----
 	const [tiktokImportUrl, setTiktokImportUrl] = useState('');
@@ -204,10 +227,64 @@ const AddRecetteForm: React.FC = () => {
 		}
 	};
 
+	const applySnapshot = (snapshot: RecipeSnapshot) => {
+		setTitle(snapshot.title);
+		setType(snapshot.type);
+		setPreparationTime(snapshot.preparationTime);
+		setCookingTime(snapshot.cookingTime);
+		setServings(snapshot.servings);
+		setParts(snapshot.parts);
+	};
+
+	/**
+	 * Relecture par Claude : remet en forme une liste collée d'un bloc, découpe les étapes, corrige les fautes.
+	 * Renvoie vrai si la recette a été modifiée ou comporte des points à vérifier : l'utilisateur relit avant d'envoyer.
+	 */
+	const reviewRecipe = async (): Promise<boolean> => {
+		if (!user) return false;
+		setChecking(true);
+		try {
+			const idToken = await user.getIdToken();
+			const response = await fetch('/api/recipes/check', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+				body: JSON.stringify({ title, type, preparationTime, cookingTime, servings, parts: filledParts }),
+			});
+			const data = await response.json();
+			const corrections: string[] = data?.corrections || [];
+			const warnings: string[] = data?.warnings || [];
+			if (!response.ok || !data?.recipe || (corrections.length === 0 && warnings.length === 0)) return false;
+
+			const previous: RecipeSnapshot = { title, type, preparationTime, cookingTime, servings, parts };
+			applySnapshot({
+				title: data.recipe.title,
+				type: data.recipe.type,
+				preparationTime: data.recipe.preparationTime || null,
+				cookingTime: data.recipe.cookingTime || null,
+				servings: data.recipe.servings || null,
+				// Parties vides retirées : la relecture ne porte que sur les parties remplies
+				parts: (data.recipe.parts as RecipePartForm[]).map((part) => ({
+					title: part.title,
+					ingredients: part.ingredients.length > 0 ? part.ingredients : [{ name: '', quantity: '', unit: '' }],
+					steps: part.steps.length > 0 ? part.steps : [''],
+				})),
+			});
+			setReview({ corrections, warnings, previous });
+			formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			return true;
+		} catch (error) {
+			// Relecture indisponible : la recette part telle quelle
+			console.error('Relecture de la recette impossible :', error);
+			return false;
+		} finally {
+			setChecking(false);
+		}
+	};
+
 	// ---- Envoi en modération ----
 	const handleSubmit = async (event: React.FormEvent) => {
 		event.preventDefault();
-		if (submitting || uploading) return;
+		if (submitting || uploading || checking) return;
 
 		if (!user) {
 			toast.error('Connectez-vous pour proposer une recette.');
@@ -221,6 +298,12 @@ const AddRecetteForm: React.FC = () => {
 			toast.error('Le lien vidéo doit venir de TikTok, Instagram, YouTube ou Facebook.');
 			setShowMore(true);
 			return;
+		}
+
+		// Première tentative d'envoi : relecture, puis l'utilisateur vérifie les corrections et renvoie
+		if (!reviewDone.current) {
+			reviewDone.current = true;
+			if (await reviewRecipe()) return;
 		}
 
 		const recipeTitle = title.trim().charAt(0).toUpperCase() + title.trim().slice(1);
@@ -501,6 +584,44 @@ const AddRecetteForm: React.FC = () => {
 				<form onSubmit={handleSubmit} className="recipe-form" noValidate>
 					<AddUnitForm visible={unitTarget !== null} onHide={() => setUnitTarget(null)} onUnitCreated={handleUnitCreated} />
 
+					<div ref={formTopRef} className="recipe-review-anchor" />
+					{review && (
+						<section className="recipe-review" role="status">
+							<h2>
+								<span className="pi pi-sparkles" aria-hidden="true"></span> Nous avons relu votre recette
+							</h2>
+							{review.corrections.length > 0 && (
+								<>
+									<p className="recipe-review-title">Mise en forme appliquée</p>
+									<ul>
+										{review.corrections.map((note) => <li key={note}>{note}</li>)}
+									</ul>
+								</>
+							)}
+							{review.warnings.length > 0 && (
+								<>
+									<p className="recipe-review-title is-warning">À vérifier</p>
+									<ul>
+										{review.warnings.map((note) => <li key={note}>{note}</li>)}
+									</ul>
+								</>
+							)}
+							<p className="recipe-review-help">Vérifiez la recette ci-dessous, puis cliquez à nouveau sur « Envoyer la recette ».</p>
+							{review.corrections.length > 0 && (
+								<button
+									type="button"
+									className="recipe-link-button"
+									onClick={() => {
+										applySnapshot(review.previous);
+										setReview(null);
+									}}
+								>
+									<span className="pi pi-undo" aria-hidden="true"></span> Revenir à ma version
+								</button>
+							)}
+						</section>
+					)}
+
 					{/* ---- La recette ---- */}
 					<section className="recipe-card">
 						<h2>La recette</h2>
@@ -683,10 +804,10 @@ const AddRecetteForm: React.FC = () => {
 							<button type="button" className="recipe-link-button" onClick={() => window.history.back()}>Annuler</button>
 							<Button
 								type="submit"
-								label={submitting ? 'Envoi…' : uploading ? 'Envoi des photos…' : 'Envoyer la recette'}
+								label={checking ? 'Relecture…' : submitting ? 'Envoi…' : uploading ? 'Envoi des photos…' : 'Envoyer la recette'}
 								icon="pi pi-send"
-								loading={submitting}
-								disabled={submitting || uploading}
+								loading={submitting || checking}
+								disabled={submitting || uploading || checking}
 							/>
 						</div>
 					</footer>
