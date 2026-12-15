@@ -2,6 +2,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { buildUnitIndex, resolveUnit, selectableUnits, unitOptionLabel, type UnitDef } from '@/lib/utils/units';
 import { ingredientNameKey as nameKey } from '@/lib/utils/ingredient-name';
+import { splitPastedIngredients } from '@/lib/utils/ingredient-paste';
 import './IngredientListEditor.css';
 
 /** Ingrédient en cours de saisie (formulaire de recette, relecture d'un import) */
@@ -123,6 +124,25 @@ const IngredientListEditor: React.FC<IngredientListEditorProps> = ({
 		focusRow(after + 1, 'quantity');
 	};
 
+	/**
+	 * Liste collée d'un bloc dans le champ du nom (« 450 g de viande – 340 g de pâtes – … ») :
+	 * une ligne par ingrédient plutôt qu'un nom coupé à 80 caractères.
+	 */
+	const onNamePaste = (event: React.ClipboardEvent<HTMLInputElement>, index: number) => {
+		const pasted = splitPastedIngredients(event.clipboardData.getData('text'), unitIndex);
+		if (!pasted) return;
+		event.preventDefault();
+		const room = Math.max(1, max - ingredients.length + 1);
+		const rows: EditableIngredient[] = pasted.slice(0, room);
+		// Ligne vide : remplacée par la liste ; ligne déjà remplie : la liste s'ajoute en dessous
+		const replace = !ingredients[index].name.trim() && !ingredients[index].quantity.trim();
+		const next = [...ingredients];
+		next.splice(replace ? index : index + 1, replace ? 1 : 0, ...rows);
+		onChange(next);
+		setSuggestFor(null);
+		focusRow((replace ? index : index + 1) + rows.length - 1, 'name');
+	};
+
 	const onNameKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, index: number, suggestions: CatalogIngredient[]) => {
 		const open = suggestFor === index && suggestions.length > 0;
 		if (event.key === 'ArrowDown' && open) {
@@ -200,6 +220,7 @@ const IngredientListEditor: React.FC<IngredientListEditorProps> = ({
 									// Délai : laisse le clic sur une suggestion s'enregistrer avant de fermer la liste
 									onBlur={() => setTimeout(() => setSuggestFor((current) => (current === index ? null : current)), 150)}
 									onKeyDown={(e) => onNameKeyDown(e, index, suggestions)}
+									onPaste={(e) => onNamePaste(e, index)}
 								/>
 								{ingredient.name.trim().length >= 2 && (
 									<span
