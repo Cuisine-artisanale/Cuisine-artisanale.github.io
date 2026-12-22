@@ -58,6 +58,7 @@
 .newsletter-popup h2 {
 	color: var(--text-color-light);
 	margin-bottom: 0.5rem;
+	padding: 0 1.5rem; /* place de la croix, en haut à droite */
 	font-size: 1.4rem;
 }
 
@@ -99,20 +100,24 @@
 }
 
 /* === FERMETURE === */
-.newsletter-close {
+/* Préfixe nécessaire : sinon « .newsletter-popup button » lui redonne le fond du bouton S'abonner */
+.newsletter-popup .newsletter-close {
 	position: absolute;
-	top: 0.5rem;
-	right: 0.7rem;
+	top: 0.25rem;
+	right: 0.25rem;
+	width: 44px;
+	height: 44px;
+	padding: 0;
 	background: none;
-	border: none;
 	font-size: 1.2rem;
 	color: var(--text-color-secondary);
-	cursor: pointer;
 	transition: color 0.2s ease;
 }
 
-.newsletter-close:hover {
-	color: var(--text-color-inverted);
+.newsletter-popup .newsletter-close:hover {
+	background: none;
+	color: var(--text-color);
+	transform: none;
 }
 
 /* === STATUT === */

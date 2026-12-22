@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from "framer-motion";
 import "./NewsletterPopup.css";
 
@@ -10,20 +11,25 @@ const NewsletterPopup: React.FC = () => {
 	const [closing, setClosing] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
 
+	// Jamais sur la page frigo : elle couvrirait les recettes pendant la recherche
+	const isFridgePage = usePathname() === '/frigo';
+
 	// 🔸 Vérifie si la popup doit s'afficher (toutes les 31 jours)
 	useEffect(() => {
-	const lastShown = localStorage.getItem("newsletter_last_shown");
-	const oneMonth = 31 * 24 * 60 * 60 * 1000;
-	const now = Date.now();
+		if (isFridgePage) return;
 
-	if (!lastShown || now - parseInt(lastShown) > oneMonth) {
-	  const timer = setTimeout(() => {
-		setShowPopup(true);
-		localStorage.setItem("newsletter_last_shown", now.toString());
-	  }, 10000); // Affiche après 10 secondes
-	  return () => clearTimeout(timer);
-	}
-	}, []);
+		const lastShown = localStorage.getItem('newsletter_last_shown');
+		const oneMonth = 31 * 24 * 60 * 60 * 1000;
+		const now = Date.now();
+
+		if (!lastShown || now - parseInt(lastShown) > oneMonth) {
+			const timer = setTimeout(() => {
+				setShowPopup(true);
+				localStorage.setItem('newsletter_last_shown', now.toString());
+			}, 10000); // Affiche après 10 secondes
+			return () => clearTimeout(timer);
+		}
+	}, [isFridgePage]);
 
 	const subscribeToNewsletter = async (e: React.FormEvent) => {
 	e.preventDefault();
@@ -71,7 +77,7 @@ const NewsletterPopup: React.FC = () => {
 
 	return (
 	<AnimatePresence>
-	  {showPopup && (
+	  {showPopup && !isFridgePage && (
 		<motion.div
 		  className="newsletter-overlay"
 		  initial={{ opacity: 0 }}
@@ -86,7 +92,7 @@ const NewsletterPopup: React.FC = () => {
 			transition={{ type: "spring", damping: 20, stiffness: 200 }}
 			>
 
-			<button onClick={handleClose} className="newsletter-close">
+			<button onClick={handleClose} className="newsletter-close" aria-label="Fermer">
 			  ✕
 			</button>
 
