@@ -80,21 +80,11 @@ export function formatNumber(value: number): string {
 }
 
 /**
- * Quantité multipliée par `factor`, prête à afficher.
- * Les textes libres ne sont pas modifiés ; une quantité vide ou "0" renvoie "".
+ * Arrondi de ce qui se compte (œufs, gousses, pincées) : à l'entier à partir de 2,
+ * à la moitié en dessous (½ oignon), et jamais moins d'un quart. 6,67 → 7 · 1,33 → 1,5
  */
-export function scaleQuantity(quantity: string | number | null | undefined, factor: number): string {
-	const parsed = parseQuantity(quantity);
-	// Sans ajustement, on affiche la saisie d'origine (pas d'arrondi)
-	if (factor === 1 && parsed.kind !== 'none') return String(quantity).trim();
-	switch (parsed.kind) {
-		case 'none':
-			return '';
-		case 'text':
-			return parsed.text;
-		case 'range':
-			return `${formatNumber(parsed.min * factor)}-${formatNumber(parsed.max * factor)}`;
-		case 'number':
-			return formatNumber(parsed.value * factor);
-	}
+export function roundCount(value: number): number {
+	if (value >= 2) return Math.round(value);
+	if (value >= 0.5) return Math.round(value * 2) / 2;
+	return 0.25;
 }

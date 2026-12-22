@@ -1,6 +1,5 @@
 import { ingredientNameKey } from '@/lib/utils/ingredient-name';
-import { scaleQuantity } from '@/lib/utils/quantity';
-import { addAmounts, type UnitIndex } from '@/lib/utils/units';
+import { addAmounts, formatAmount, type UnitIndex } from '@/lib/utils/units';
 import type { Recipe } from '@/types';
 
 export interface SharedIngredient {
@@ -39,15 +38,16 @@ export function getIngredientOverview<R extends Pick<Recipe, 'title' | 'recipePa
 			for (const ing of part.ingredients || []) {
 				const key = ingredientNameKey(ing.name);
 				if (!key) continue;
-				const quantity = ing.quantity ? scaleQuantity(ing.quantity, factor) : ing.quantity;
-				const amount = { quantity, unit: ing.unit, unitId: ing.unitId };
+				// Même arrondi que dans la fiche et la liste de course
+				const amount = formatAmount(ing.quantity, index, { unit: ing.unit, unitId: ing.unitId, factor });
+				const { quantity, unit, unitId } = amount;
 				const entry = byKey.get(key);
 
 				if (!entry) {
 					byKey.set(key, {
 						name: ing.name.trim(),
 						recipeTitles: [recipe.title],
-						total: quantity ? { quantity, unit: ing.unit || '', ...(ing.unitId ? { unitId: ing.unitId } : {}) } : null,
+						total: quantity ? { quantity, unit, ...(unitId ? { unitId } : {}) } : null,
 						summable: Boolean(quantity)
 					});
 				} else {

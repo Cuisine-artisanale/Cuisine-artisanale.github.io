@@ -6,7 +6,7 @@
  * comme dans le navigateur.
  */
 import DEFAULT_UNITS_JSON from '@/constants/default-units.json';
-import { formatNumber, parseQuantity } from '@/lib/utils/quantity';
+import { formatNumber, parseQuantity, roundCount } from '@/lib/utils/quantity';
 
 export type UnitType = 'mass' | 'volume' | 'count' | 'other';
 
@@ -169,6 +169,12 @@ export function isConvertibleToMetric(unit: UnitDef | null | undefined): boolean
 	return Boolean(ladder) && !ladder.includes(unit.id);
 }
 
+/** Vrai si l'ingrédient se compte : unité sans équivalence (pièce, gousse, pincée) ou aucune unité (« 4 œufs »). */
+function isCounted(unit: UnitDef | null, rawUnit: string): boolean {
+	if (!unit) return !rawUnit;
+	return !unit.toBase && (unit.type === 'count' || unit.type === 'other');
+}
+
 export interface FormattedAmount {
 	/** "375", "1,5", "2-3", "une pincée" ; vide si pas de quantité */
 	quantity: string;
@@ -183,6 +189,7 @@ export interface FormattedAmount {
 /**
  * Quantité + unité d'un ingrédient, multipliées par `factor` et prêtes à afficher.
  * Les unités métriques sont converties si besoin (1 500 g → 1,5 kg).
+ * Ce qui se compte est arrondi quand les portions changent : 7 œufs, pas 6,75.
  * Avec `metric`, les unités à équivalence connue (cuillères, tasses…) sont affichées en g / ml.
  */
 export function formatAmount(
@@ -210,11 +217,14 @@ export function formatAmount(
 		return build(parsed.text, unit ? unitLabel(unit, null) : rawUnit, unit?.id);
 	}
 
-	const min = (parsed.kind === 'range' ? parsed.min : parsed.value) * factor;
-	const max = (parsed.kind === 'range' ? parsed.max : parsed.value) * factor;
+	const scale = (value: number) => factor !== 1 && isCounted(unit, rawUnit) ? roundCount(value * factor) : value * factor;
+	const min = scale(parsed.kind === 'range' ? parsed.min : parsed.value);
+	const max = scale(parsed.kind === 'range' ? parsed.max : parsed.value);
+	/** « 2-3 », ou « 2 » quand l'arrondi rend les deux bornes égales */
+	const range = (from: number, to: number) => from === to ? formatNumber(from) : `${formatNumber(from)}-${formatNumber(to)}`;
 
 	if (!unit) {
-		const q = factor === 1 ? String(quantity).trim() : parsed.kind === 'range' ? `${formatNumber(min)}-${formatNumber(max)}` : formatNumber(min);
+		const q = factor === 1 ? String(quantity).trim() : range(min, max);
 		return build(q, rawUnit);
 	}
 
@@ -231,9 +241,7 @@ export function formatAmount(
 	const q =
 		factor === 1 && displayUnit === unit
 			? String(quantity).trim()
-			: parsed.kind === 'range'
-				? `${formatNumber(min * ratio)}-${formatNumber(max * ratio)}`
-				: formatNumber(min * ratio);
+			: range(min * ratio, max * ratio);
 
 	return build(q, unitLabel(displayUnit, max * ratio), displayUnit.id);
 }
